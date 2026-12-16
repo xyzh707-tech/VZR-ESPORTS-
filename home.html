@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Home | Purple Arena</title>
+
+<style>
+:root {
+    --bg: #07050d;
+    --surface: #120b24;
+    --card: rgba(24, 15, 44, 0.92);
+    --card-2: rgba(34, 20, 62, 0.88);
+    --line: rgba(192, 132, 252, 0.24);
+    --purple: #9333ea;
+    --purple-2: #a855f7;
+    --neon: #d8b4fe;
+    --glow: rgba(147, 51, 234, 0.38);
+    --text: #f8f7ff;
+    --muted: #b5aad4;
+    --ok: #34d399;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background:
+        radial-gradient(circle at 15% 5%, rgba(147, 51, 234, 0.25), transparent 42%),
+        radial-gradient(circle at 88% 20%, rgba(192, 132, 252, 0.14), transparent 45%),
+        var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    padding-bottom: 84px;
+    overflow-x: hidden;
+}
+
+.app-wrap {
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 14px 14px 24px;
+}
+
+/* Top Bar */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    border-radius: 18px;
+    background: rgba(14, 9, 28, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+}
+
+.brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.canvas-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: block;
+    box-shadow: 0 0 18px var(--glow);
+}
+
+.brand-name {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+
+.brand-name span {
+    color: var(--neon);
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wallet-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(147, 51, 234, 0.2);
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    position: relative;
+}
+
+.icon-btn canvas {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.dot {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e879f9;
+    box-shadow: 0 0 8px #e879f9;
+}
+
+/* Alert Strip */
+.alert-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, rgba(126, 34, 206, 0.28), rgba(168, 85, 247, 0.14));
+    border: 1px solid var(--line);
+    margin-bottom: 14px;
+    font-size: 12.5px;
+}
+
+.alert-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.alert-left canvas {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    display: block;
+}
+
+.alert-strip button {
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: none;
+    background: var(--purple-2);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* ===== SLIDER BANNER ===== */
+.banner-slider {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    margin-bottom: 16px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(147, 51, 234, 0.18);
+}
+
+.banner-track {
+    display: flex;
+    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+    touch-action: pan-y;
+    will-change: transform;
+}
+
+.banner-slide {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 175px;
+}
+
+.banner-slide img {
+    display: block;
+    width: 100%;
+    height: 175px;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.banner-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(7, 5, 13, 0.1) 25%, rgba(7, 5, 13, 0.92) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px;
+    pointer-events: none;
+}
+
+.badge-tag {
+    align-self: flex-start;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(168, 85, 247, 0.28);
+    border: 1px solid rgba(216, 180, 254, 0.45);
+    color: var(--neon);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+}
+
+.banner-title {
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.banner-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+/* Slider dots */
+.banner-dots {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    z-index: 5;
+}
+
+.banner-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.banner-dot.active {
+    width: 20px;
+    border-radius: 999px;
+    background: #e879f9;
+    box-shadow: 0 0 10px #e879f9;
+}
+
+/* Progress timer bar */
+.banner-timer-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    z-index: 6;
+    overflow: hidden;
+}
+
+.banner-timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #9333ea, #e879f9);
+    border-radius: 0 999px 999px 0;
+}
+
+/* Quick Grid */
+.quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.quick-item {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.quick-item:active {
+    transform: scale(0.96);
+    border-color: var(--neon);
+}
+
+.quick-ico-canvas {
+    width: 28px;
+    height: 28px;
+    display: block;
+}
+
+.quick-lbl {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* Section Heading */
+.sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.sec-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+}
+
+.view-all-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    background: rgba(147, 51, 234, 0.2);
+    color: var(--neon);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Status Tabs (UPCOMING / LIVE / COMPLETED) */
+.status-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 5px;
+    border-radius: 16px;
+    background: rgba(16, 10, 32, 0.9);
+    border: 1px solid var(--line);
+    margin-bottom: 14px;
+}
+
+.status-tab {
+    padding: 9px 6px;
+    border-radius: 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+}
+
+.status-tab.active {
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    color: #fff;
+    box-shadow: 0 6px 16px var(--glow);
+}
+
+/* Featured Tournament Card */
+.featured-card {
+    background: var(--card);
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    border-radius: 22px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(147, 51, 234, 0.22);
+}
+
+.featured-img-wrap {
+    position: relative;
+}
+
+.featured-img-wrap img {
+    display: block;
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+}
+
+.featured-body {
+    padding: 14px;
+}
+
+.feat-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--neon);
+    letter-spacing: 0.7px;
+    margin-bottom: 4px;
+}
+
+.feat-title {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    margin-bottom: 8px;
+}
+
+.feat-slots-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.feat-stats-box {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(9, 5, 18, 0.78);
+    border: 1px solid rgba(192, 132, 252, 0.16);
+    margin: 12px 0;
+}
+
+.feat-stat-lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.feat-stat-val {
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    margin-top: 2px;
+}
+
+.feat-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.feat-timer {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 700;
+}
+
+.rules-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: rgba(168, 85, 247, 0.12);
+    border: 1px solid rgba(192, 132, 252, 0.22);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Filter Chips */
+.chips-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+}
+
+.chips-row::-webkit-scrollbar {
+    display: none;
+}
+
+.chip {
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chip.active {
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    color: #fff;
+    border-color: var(--neon);
+    box-shadow: 0 6px 18px var(--glow);
+}
+
+/* Match Cards */
+.match-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.match-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.match-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.mode-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(168, 85, 247, 0.22);
+    color: var(--neon);
+    font-size: 10.5px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.match-name {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.match-time {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.prize-box {
+    text-align: right;
+}
+
+.prize-lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+}
+
+.prize-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #e9d5ff;
+}
+
+.match-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(9, 5, 18, 0.75);
+    border: 1px solid rgba(192, 132, 252, 0.14);
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.meta-k {
+    font-size: 10.5px;
+    color: var(--muted);
+}
+
+.meta-v {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.slot-bar {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.slot-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #9333ea, #e879f9);
+    border-radius: 999px;
+}
+
+.match-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.entry-txt {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.entry-txt strong {
+    color: #fff;
+    font-size: 14px;
+}
+
+.join-btn {
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(216, 180, 254, 0.4);
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 20px var(--glow);
+}
+
+.join-btn:active {
+    transform: scale(0.96);
+}
+
+.join-btn.full {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--muted);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+/* Winners Feed */
+.winner-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 13px;
+    border-radius: 15px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    margin-bottom: 8px;
+    font-size: 12.5px;
+}
+
+.winner-amt {
+    font-weight: 800;
+    color: var(--ok);
+}
+
+/* Secondary Views */
+.view-panel {
+    display: none;
+}
+
+.view-panel.active {
+    display: block;
+}
+
+.info-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.bal-big {
+    font-size: 28px;
+    font-weight: 900;
+    margin: 6px 0 14px;
+    color: #fff;
+}
+
+.row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-sec {
+    padding: 12px;
+    border-radius: 13px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-pri {
+    padding: 12px;
+    border-radius: 13px;
+    border: 1px solid rgba(216, 180, 254, 0.4);
+    background: linear-gradient(135deg, #7e22ce, #a855f7);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Bottom Sheet Modal */
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 2, 10, 0.75);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 40;
+}
+
+.sheet-backdrop.open {
+    display: flex;
+}
+
+.sheet {
+    width: 100%;
+    max-width: 460px;
+    background: #140c29;
+    border-top: 1px solid rgba(216, 180, 254, 0.35);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px 26px;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.75);
+}
+
+.sheet-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.sheet-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+}
+
+.field {
+    margin-bottom: 12px;
+}
+
+.field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--neon);
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.field input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(7, 4, 15, 0.85);
+    color: #fff;
+    font-size: 13.5px;
+    outline: none;
+}
+
+.field input:focus {
+    border-color: var(--neon);
+}
+
+/* Bottom Nav */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: rgba(12, 7, 24, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--line);
+}
+
+.nav-inner {
+    max-width: 460px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 6px 10px;
+}
+
+.nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.nav-btn canvas {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.nav-btn.active {
+    color: #fff;
+    background: rgba(147, 51, 234, 0.22);
+}
+
+.toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28, 15, 56, 0.96);
+    border: 1px solid rgba(216, 180, 254, 0.45);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    z-index: 50;
+    display: none;
+    max-width: 90%;
+    text-align: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.toast.show {
+    display: block;
+}
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+    <!-- Top Bar -->
+    <header class="topbar">
+        <div class="brand-left">
+            <canvas id="brandCanvas" class="canvas-logo" width="76" height="76"></canvas>
+            <div class="brand-name">PURPLE <span>ARENA</span></div>
+        </div>
+        <div class="top-actions">
+            <button type="button" class="wallet-chip" onclick="switchView('wallet')">
+                <span>₹</span>
+                <span id="topWalletVal">0</span>
+            </button>
+            <button type="button" class="icon-btn" onclick="showToast('Room alerts enabled for upcoming matches')" aria-label="Notifications">
+                <canvas id="bellCanvas" width="40" height="40"></canvas>
+                <span class="dot"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view-panel active">
+        <div class="alert-strip">
+            <div class="alert-left">
+                <canvas id="boltCanvas" width="36" height="36"></canvas>
+                <span>Turn on instant alerts for Room ID &amp; Password</span>
+            </div>
+            <button type="button" onclick="showToast('Alerts ON (UI preview)')">TURN ON</button>
+        </div>
+
+        <!-- ===== AUTO + SWIPE SLIDER BANNER (image1.png ... image5.png) ===== -->
+        <div class="banner-slider" id="bannerSlider">
+            <div class="banner-track" id="bannerTrack">
+                <div class="banner-slide">
+                    <img src="image1.png" alt="Featured Tournament Banner 1">
+                    <div class="banner-overlay">
+                        <span class="badge-tag">CUTE DANGER • PURPLE EDITION</span>
+                        <div class="banner-title">Daily Scrims &amp; Custom Rush</div>
+                        <div class="banner-sub">Fast slots • Instant room updates • Fair play</div>
+                    </div>
+                </div>
+                <div class="banner-slide">
+                    <img src="image2.png" alt="Featured Tournament Banner 2">
+                    <div class="banner-overlay">
+                        <span class="badge-tag">NEW SEASON • MEGA WEEK</span>
+                        <div class="banner-title">Solo Rush Championship</div>
+                        <div class="banner-sub">₹1,200 prize pool • Entry only ₹30</div>
+                    </div>
+                </div>
+                <div class="banner-slide">
+                    <img src="image3.png" alt="Featured Tournament Banner 3">
+                    <div class="banner-overlay">
+                        <span class="badge-tag">DUO CLASH • LIMITED SLOTS</span>
+                        <div class="banner-title">Purple Clash Duo Scrim</div>
+                        <div class="banner-sub">Purgatory map • 24 teams • ₹350 pool</div>
+                    </div>
+                </div>
+                <div class="banner-slide">
+                    <img src="image4.png" alt="Featured Tournament Banner 4">
+                    <div class="banner-overlay">
+                        <span class="badge-tag">SQUAD CUP • ALPINE</span>
+                        <div class="banner-title">Cute Danger Squad Cup</div>
+                        <div class="banner-sub">12 squads • ₹800 prize pool • Entry ₹40</div>
+                    </div>
+                </div>
+                <div class="banner-slide">
+                    <img src="image5.png" alt="Featured Tournament Banner 5">
+                    <div class="banner-overlay">
+                        <span class="badge-tag">FREE ENTRY • PRACTICE</span>
+                        <div class="banner-title">Free Practice Rush</div>
+                        <div class="banner-sub">Bermuda map • 48 slots • ₹100 pool</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="banner-dots" id="bannerDots"></div>
+            <div class="banner-timer-bar">
+                <div class="banner-timer-fill" id="bannerTimerFill"></div>
+            </div>
+        </div>
+        <!-- ===== END SLIDER ===== -->
+
+        <div class="quick-grid">
+            <div class="quick-item" onclick="openAllTournaments()">
+                <canvas class="quick-ico-canvas" data-icon="trophy" width="56" height="56"></canvas>
+                <div class="quick-lbl">Tournaments</div>
+            </div>
+            <div class="quick-item" onclick="switchView('matches')">
+                <canvas class="quick-ico-canvas" data-icon="pad" width="56" height="56"></canvas>
+                <div class="quick-lbl">My Joins</div>
+            </div>
+            <div class="quick-item" onclick="switchView('wallet')">
+                <canvas class="quick-ico-canvas" data-icon="wallet" width="56" height="56"></canvas>
+                <div class="quick-lbl">Wallet</div>
+            </div>
+            <div class="quick-item" onclick="switchView('profile')">
+                <canvas class="quick-ico-canvas" data-icon="user" width="56" height="56"></canvas>
+                <div class="quick-lbl">Profile</div>
+            </div>
+        </div>
+
+        <div class="sec-head">
+            <h2 class="sec-title">Live &amp; Upcoming Matches</h2>
+            <button type="button" class="view-all-btn" onclick="openAllTournaments()">View All</button>
+        </div>
+
+        <div class="match-list" id="homeMatchList"></div>
+
+        <div class="sec-head">
+            <h2 class="sec-title">Recent Winners</h2>
+        </div>
+        <div id="winnersList"></div>
+    </section>
+
+    <!-- ALL TOURNAMENTS VIEW (View All Screen) -->
+    <section id="view-tournaments" class="view-panel">
+        <div class="sec-head">
+            <h2 class="sec-title">All Tournaments (Demo)</h2>
+            <button type="button" class="view-all-btn" onclick="switchView('home')">Back Home</button>
+        </div>
+
+        <div class="status-tabs" id="statusTabs">
+            <button type="button" class="status-tab active" data-status="UPCOMING" onclick="filterStatus('UPCOMING', this)">UPCOMING</button>
+            <button type="button" class="status-tab" data-status="LIVE" onclick="filterStatus('LIVE', this)">LIVE</button>
+            <button type="button" class="status-tab" data-status="COMPLETED" onclick="filterStatus('COMPLETED', this)">COMPLETED</button>
+        </div>
+
+        <div class="featured-card">
+            <div class="featured-img-wrap">
+                <img src="image1.png" alt="Featured Tournament">
+            </div>
+            <div class="featured-body">
+                <div class="feat-badge">FEATURED TOURNAMENT</div>
+                <div class="feat-title">FULL MAP SOLO RUSH</div>
+                <div class="feat-slots-row">
+                    <span>SOLO • BERMUDA</span>
+                    <span>5/48 TEAMS</span>
+                </div>
+                <div class="slot-bar"><div class="slot-fill" style="width:12%"></div></div>
+
+                <div class="feat-stats-box">
+                    <div>
+                        <div class="feat-stat-lbl">PRIZE POOL</div>
+                        <div class="feat-stat-val">₹1,200</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="feat-stat-lbl">PRIZE / KILL</div>
+                        <div class="feat-stat-val">₹25</div>
+                    </div>
+                </div>
+
+                <div class="feat-cta-row">
+                    <div>
+                        <div class="entry-txt">ENTRY FEE: <strong>₹30</strong></div>
+                        <div class="feat-timer">STARTS IN • 02:15:40</div>
+                    </div>
+                    <button type="button" class="join-btn" onclick="openJoinSheet('t1')">JOIN NOW</button>
+                </div>
+
+                <div class="rules-bar" onclick="openRulesSheet()">
+                    <span>HOW TO PLAY &amp; RULES • Tap to view details</span>
+                    <span>&gt;</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sec-head">
+            <h2 class="sec-title" id="allListTitle">UPCOMING TOURNAMENTS</h2>
+        </div>
+
+        <div class="chips-row" id="modeChips">
+            <button type="button" class="chip active" data-mode="ALL" onclick="filterMode('ALL', this)">ALL</button>
+            <button type="button" class="chip" data-mode="SOLO" onclick="filterMode('SOLO', this)">SOLO</button>
+            <button type="button" class="chip" data-mode="DUO" onclick="filterMode('DUO', this)">DUO</button>
+            <button type="button" class="chip" data-mode="SQUAD" onclick="filterMode('SQUAD', this)">SQUAD</button>
+            <button type="button" class="chip" data-mode="FREE" onclick="filterMode('FREE', this)">FREE ENTRY</button>
+            <button type="button" class="chip" data-mode="PAID" onclick="filterMode('PAID', this)">PAID</button>
+        </div>
+
+        <div class="match-list" id="allMatchesList"></div>
+    </section>
+
+    <!-- MY MATCHES VIEW -->
+    <section id="view-matches" class="view-panel">
+        <div class="sec-head">
+            <h2 class="sec-title">My Joined Matches</h2>
+            <button type="button" class="view-all-btn" onclick="openAllTournaments()">+ Browse All</button>
+        </div>
+        <div id="joinedMatchesContainer"></div>
+    </section>
+
+    <!-- WALLET VIEW -->
+    <section id="view-wallet" class="view-panel">
+        <div class="info-card">
+            <div style="font-size:12px; color:var(--muted);">Available Wallet Balance (UI Preview)</div>
+            <div class="bal-big">₹<span id="walletBigVal">0</span></div>
+            <div class="row-2">
+                <button type="button" class="btn-pri" onclick="openDepositSheet()">+ Add Money</button>
+                <button type="button" class="btn-sec" onclick="showToast('Withdraw flow ready for backend step')">Withdraw</button>
+            </div>
+        </div>
+
+        <div class="sec-head">
+            <h2 class="sec-title">Recent Activity</h2>
+        </div>
+        <div id="txList"></div>
+    </section>
+
+    <!-- PROFILE VIEW -->
+    <section id="view-profile" class="view-panel">
+        <div class="info-card">
+            <div style="font-size:17px; font-weight:800;">Google Player (UI Mode)</div>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong></div>
+            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="showToast('Google Auth & Profile sync will be connected next')">Edit Player Details</button>
+        </div>
+    </section>
+</div>
+
+<!-- JOIN MATCH BOTTOM SHEET -->
+<div class="sheet-backdrop" id="joinSheet" onclick="backdropClose(event, 'joinSheet')">
+    <div class="sheet">
+        <div class="sheet-title" id="sheetMatchTitle">Join Tournament</div>
+        <div class="sheet-sub" id="sheetMatchSub">Enter your Free Fire In-Game Name and UID</div>
+
+        <div class="field">
+            <label for="ignInput">In-Game Name (IGN)</label>
+            <input type="text" id="ignInput" placeholder="e.g. CuteDangerYT">
+        </div>
+        <div class="field">
+            <label for="uidInput">Free Fire UID</label>
+            <input type="text" id="uidInput" inputmode="numeric" placeholder="e.g. 1234567890">
+        </div>
+
+        <div class="row-2" style="margin-top:14px;">
+            <button type="button" class="btn-sec" onclick="closeSheet('joinSheet')">Cancel</button>
+            <button type="button" class="btn-pri" onclick="confirmJoinMatch()">Confirm Slot</button>
+        </div>
+    </div>
+</div>
+
+<!-- RULES BOTTOM SHEET -->
+<div class="sheet-backdrop" id="rulesSheet" onclick="backdropClose(event, 'rulesSheet')">
+    <div class="sheet">
+        <div class="sheet-title">Tournament Rules &amp; Fair Play</div>
+        <div class="sheet-sub">Demo match guidelines</div>
+        <div style="font-size:12.5px; line-height:1.6; color:var(--muted); margin-bottom:14px;">
+            1. Room ID &amp; Password will appear 10-15 minutes before match start.<br>
+            2. Join with the exact In-Game Name and UID submitted during registration.<br>
+            3. Emulators, panels, or unfair hacks lead to immediate disqualification.
+        </div>
+        <button type="button" class="btn-pri" style="width:100%;" onclick="closeSheet('rulesSheet')">Got It</button>
+    </div>
+</div>
+
+<!-- DEPOSIT PREVIEW SHEET -->
+<div class="sheet-backdrop" id="depositSheet" onclick="backdropClose(event, 'depositSheet')">
+    <div class="sheet">
+        <div class="sheet-title">Add Money to Wallet</div>
+        <div class="sheet-sub">UI preview: enter amount &amp; UTR (connect gateway/admin verification in backend step)</div>
+
+        <div class="field">
+            <label for="depAmount">Amount (₹)</label>
+            <input type="number" id="depAmount" min="10" placeholder="e.g. 50">
+        </div>
+        <div class="field">
+            <label for="depUtr">UPI UTR / Reference No.</label>
+            <input type="text" id="depUtr" placeholder="12-digit UTR number">
+        </div>
+
+        <div class="row-2" style="margin-top:14px;">
+            <button type="button" class="btn-sec" onclick="closeSheet('depositSheet')">Close</button>
+            <button type="button" class="btn-pri" onclick="submitDemoDeposit()">Submit Request</button>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+    <div class="nav-inner">
+        <button type="button" class="nav-btn active" data-view="home" onclick="switchView('home')">
+            <canvas class="nav-ico-canvas" data-icon="home" width="40" height="40"></canvas>
+            <span>Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="tournaments" onclick="openAllTournaments()">
+            <canvas class="nav-ico-canvas" data-icon="pad" width="40" height="40"></canvas>
+            <span>Matches</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="wallet" onclick="switchView('wallet')">
+            <canvas class="nav-ico-canvas" data-icon="wallet" width="40" height="40"></canvas>
+            <span>Wallet</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="profile" onclick="switchView('profile')">
+            <canvas class="nav-ico-canvas" data-icon="user" width="40" height="40"></canvas>
+            <span>Profile</span>
+        </button>
+    </div>
+</nav>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+/* CANVAS LOGO & ICON RENDERER (Zero Emojis) */
+function drawBrandLogo(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, "#7e22ce");
+    grad.addColorStop(0.55, "#a855f7");
+    grad.addColorStop(1, "#e879f9");
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, w - 8, h - 8, 22);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, h * 0.18);
+    ctx.lineTo(w * 0.78, h * 0.34);
+    ctx.lineTo(w * 0.78, h * 0.66);
+    ctx.lineTo(w * 0.5, h * 0.84);
+    ctx.lineTo(w * 0.22, h * 0.66);
+    ctx.lineTo(w * 0.22, h * 0.34);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 28px Inter, Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PA", w * 0.5, h * 0.52);
+}
+
+function drawBoltIcon(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.fillStyle = "#e879f9";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.58, h * 0.08);
+    ctx.lineTo(w * 0.22, h * 0.54);
+    ctx.lineTo(w * 0.48, h * 0.54);
+    ctx.lineTo(w * 0.40, h * 0.92);
+    ctx.lineTo(w * 0.78, h * 0.44);
+    ctx.lineTo(w * 0.52, h * 0.44);
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawBellIcon(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#e9d5ff";
+    ctx.fillStyle = "rgba(192, 132, 252, 0.25)";
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.44, w * 0.24, Math.PI, 0);
+    ctx.lineTo(w * 0.78, h * 0.70);
+    ctx.lineTo(w * 0.22, h * 0.70);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.79, w * 0.065, 0, Math.PI * 2);
+    ctx.fillStyle = "#e879f9";
+    ctx.fill();
+}
+
+function drawGlyph(canvas, type, active = false) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const strokeCol = active ? "#ffffff" : "#d8b4fe";
+    const fillCol = active ? "rgba(255, 255, 255, 0.22)" : "rgba(168, 85, 247, 0.22)";
+
+    ctx.strokeStyle = strokeCol;
+    ctx.fillStyle = fillCol;
+    ctx.lineWidth = Math.max(2.2, w * 0.065);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (type === "home") {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.18);
+        ctx.lineTo(w * 0.84, h * 0.46);
+        ctx.lineTo(w * 0.74, h * 0.46);
+        ctx.lineTo(w * 0.74, h * 0.82);
+        ctx.lineTo(w * 0.26, h * 0.82);
+        ctx.lineTo(w * 0.26, h * 0.46);
+        ctx.lineTo(w * 0.16, h * 0.46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (type === "trophy") {
+        ctx.beginPath();
+        ctx.roundRect(w * 0.28, h * 0.2, w * 0.44, h * 0.38, [4, 4, 14, 14]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.58);
+        ctx.lineTo(w * 0.5, h * 0.74);
+        ctx.moveTo(w * 0.32, h * 0.78);
+        ctx.lineTo(w * 0.68, h * 0.78);
+        ctx.stroke();
+    } else if (type === "pad") {
+        ctx.beginPath();
+        ctx.roundRect(w * 0.16, h * 0.32, w * 0.68, h * 0.38, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w * 0.32, h * 0.45);
+        ctx.lineTo(w * 0.32, h * 0.57);
+        ctx.moveTo(w * 0.26, h * 0.51);
+        ctx.lineTo(w * 0.38, h * 0.51);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(w * 0.64, h * 0.47, w * 0.04, 0, Math.PI * 2);
+        ctx.arc(w * 0.72, h * 0.55, w * 0.04, 0, Math.PI * 2);
+        ctx.fillStyle = strokeCol;
+        ctx.fill();
+    } else if (type === "wallet") {
+        ctx.beginPath();
+        ctx.roundRect(w * 0.16, h * 0.26, w * 0.68, h * 0.48, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(w * 0.56, h * 0.42, w * 0.28, h * 0.16, 4);
+        ctx.stroke();
+    } else if (type === "user") {
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.34, w * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.84, w * 0.28, Math.PI, 0);
+        ctx.stroke();
+    }
+}
+
+function renderAllCanvases() {
+    drawBrandLogo(document.getElementById("brandCanvas"));
+    drawBellIcon(document.getElementById("bellCanvas"));
+    drawBoltIcon(document.getElementById("boltCanvas"));
+
+    document.querySelectorAll(".quick-ico-canvas").forEach(c => {
+        drawGlyph(c, c.dataset.icon, false);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isActive = btn.classList.contains("active");
+        const c = btn.querySelector(".nav-ico-canvas");
+        if (c) drawGlyph(c, c.dataset.icon, isActive);
+    });
+}
+
+/* DEMO TOURNAMENT DATA */
+const state = {
+    wallet: 0,
+    activeStatus: "UPCOMING",
+    activeMode: "ALL",
+    selectedMatchId: null,
+    playerIgn: "",
+    playerUid: "",
+    matches: [
+        { id: "t1", status: "UPCOMING", mode: "SOLO", title: "FULL MAP SOLO RUSH", time: "Today • 06:00 PM", map: "Bermuda", entry: 30, prize: 1200, filled: 5, total: 48, roomId: "9041122", roomPass: "7788" },
+        { id: "m1", status: "UPCOMING", mode: "SOLO", title: "CS 1V1 PAID #13", time: "Today • 07:30 PM", map: "Iron Cage", entry: 10, prize: 18, filled: 1, total: 2, roomId: "8492014", roomPass: "9988" },
+        { id: "m2", status: "UPCOMING", mode: "DUO", title: "Purple Clash Duo Scrim #22", time: "Today • 08:45 PM", map: "Purgatory", entry: 20, prize: 350, filled: 14, total: 24, roomId: "6620193", roomPass: "5544" },
+        { id: "m3", status: "UPCOMING", mode: "SQUAD", title: "Cute Danger Squad Cup #09", time: "Tomorrow • 08:00 PM", map: "Alpine", entry: 40, prize: 800, filled: 12, total: 12, roomId: "—", roomPass: "—" },
+        { id: "m4", status: "UPCOMING", mode: "SOLO", title: "Free Practice Rush #04", time: "Tomorrow • 04:00 PM", map: "Bermuda", entry: 0, prize: 100, filled: 22, total: 48, roomId: "3391024", roomPass: "1122" },
+        { id: "m5", status: "LIVE", mode: "SQUAD", title: "Neon Night Live Scrim #08", time: "Live Now", map: "Kalahari", entry: 25, prize: 500, filled: 12, total: 12, roomId: "7719204", roomPass: "8811" },
+        { id: "m6", status: "COMPLETED", mode: "SOLO", title: "Morning Solo Rush #19", time: "Completed", map: "Bermuda", entry: 15, prize: 240, filled: 48, total: 48, roomId: "Ended", roomPass: "Ended" }
+    ],
+    joined: [],
+    tx: [
+        { title: "Welcome UI Preview", time: "Just now", amt: "+₹0" }
+    ],
+    winners: [
+        { name: "ShadowQueen", match: "CS 1V1 #12", amt: "+₹18" },
+        { name: "NeonViper", match: "Morning Solo #19", amt: "+₹140" }
+    ]
+};
+
+function showToast(msg) {
+    const t = document.getElementById("toastBox");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function syncWalletUI() {
+    document.getElementById("topWalletVal").textContent = state.wallet;
+    document.getElementById("walletBigVal").textContent = state.wallet;
+}
+
+function switchView(viewName) {
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById("view-" + viewName);
+    if (target) target.classList.add("active");
+
+    document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.view === viewName);
+    });
+
+    renderAllCanvases();
+
+    if (viewName === "tournaments") renderAllTournaments();
+    if (viewName === "matches") renderJoined();
+    if (viewName === "wallet") renderWallet();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openAllTournaments() {
+    switchView("tournaments");
+}
+
+function filterStatus(status, btn) {
+    state.activeStatus = status;
+    document.querySelectorAll("#statusTabs .status-tab").forEach(t => t.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    document.getElementById("allListTitle").textContent = `${status} TOURNAMENTS`;
+    renderAllTournaments();
+}
+
+function filterMode(mode, btn) {
+    state.activeMode = mode;
+    document.querySelectorAll("#modeChips .chip").forEach(c => c.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderAllTournaments();
+}
+
+function buildMatchCardHTML(m) {
+    const isFull = m.filled >= m.total;
+    const isClosed = m.status === "COMPLETED";
+    const pct = Math.min(100, Math.round((m.filled / m.total) * 100));
+    const entryLabel = m.entry === 0 ? "FREE" : `₹${m.entry}`;
+
+    let btnText = "JOIN NOW";
+    let disabledAttr = "";
+    let extraClass = "";
+
+    if (isClosed) {
+        btnText = "COMPLETED";
+        disabledAttr = "disabled";
+        extraClass = "full";
+    } else if (isFull) {
+        btnText = "SLOT FULL";
+        disabledAttr = "disabled";
+        extraClass = "full";
+    }
+
+    return `
+        <article class="match-card">
+            <div class="match-top">
+                <div>
+                    <span class="mode-pill">${m.mode} • ${m.status}</span>
+                    <div class="match-name">${m.title}</div>
+                    <div class="match-time">${m.time}</div>
+                </div>
+                <div class="prize-box">
+                    <div class="prize-lbl">Prize Pool</div>
+                    <div class="prize-val">₹${m.prize}</div>
+                </div>
+            </div>
+            <div class="match-meta">
+                <div><div class="meta-k">Map</div><div class="meta-v">${m.map}</div></div>
+                <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode}</div></div>
+                <div><div class="meta-k">Slots</div><div class="meta-v">${m.filled}/${m.total}</div></div>
+            </div>
+            <div class="slot-bar"><div class="slot-fill" style="width:${pct}%"></div></div>
+            <div class="match-foot">
+                <div class="entry-txt">Entry: <strong>${entryLabel}</strong></div>
+                <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${m.id}')">
+                    ${btnText}
+                </button>
+            </div>
+        </article>
+    `;
+}
+
+function renderHomeMatches() {
+    const box = document.getElementById("homeMatchList");
+    const previewItems = state.matches.filter(m => m.status !== "COMPLETED").slice(0, 2);
+    box.innerHTML = previewItems.map(buildMatchCardHTML).join("");
+}
+
+function renderAllTournaments() {
+    const box = document.getElementById("allMatchesList");
+    const list = state.matches.filter(m => {
+        const statusOk = m.status === state.activeStatus;
+        if (!statusOk) return false;
+        if (state.activeMode === "ALL") return true;
+        if (state.activeMode === "FREE") return m.entry === 0;
+        if (state.activeMode === "PAID") return m.entry > 0;
+        return m.mode === state.activeMode;
+    });
+
+    if (!list.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No demo matches in this filter yet.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(buildMatchCardHTML).join("");
+}
+
+function renderWinners() {
+    const box = document.getElementById("winnersList");
+    box.innerHTML = state.winners.map(w => `
+        <div class="winner-card">
+            <div>
+                <strong>${w.name}</strong>
+                <div style="font-size:11px; color:var(--muted);">${w.match}</div>
+            </div>
+            <div class="winner-amt">${w.amt}</div>
+        </div>
+    `).join("");
+}
+
+function openJoinSheet(matchId) {
+    const m = state.matches.find(x => x.id === matchId);
+    if (!m || m.filled >= m.total || m.status === "COMPLETED") return;
+    state.selectedMatchId = matchId;
+    document.getElementById("sheetMatchTitle").textContent = m.title;
+    document.getElementById("sheetMatchSub").textContent = `${m.mode} • Entry ${m.entry === 0 ? "FREE" : "₹" + m.entry} • Prize ₹${m.prize}`;
+    document.getElementById("ignInput").value = state.playerIgn;
+    document.getElementById("uidInput").value = state.playerUid;
+    document.getElementById("joinSheet").classList.add("open");
+}
+
+function openRulesSheet() {
+    document.getElementById("rulesSheet").classList.add("open");
+}
+
+function openDepositSheet() {
+    document.getElementById("depositSheet").classList.add("open");
+}
+
+function closeSheet(id) {
+    document.getElementById(id).classList.remove("open");
+}
+
+function backdropClose(e, id) {
+    if (e.target.id === id) closeSheet(id);
+}
+
+function confirmJoinMatch() {
+    const ign = document.getElementById("ignInput").value.trim();
+    const uid = document.getElementById("uidInput").value.trim();
+    if (!ign || !uid) {
+        showToast("Please enter both In-Game Name and UID");
+        return;
+    }
+    const m = state.matches.find(x => x.id === state.selectedMatchId);
+    if (!m) return;
+
+    state.playerIgn = ign;
+    state.playerUid = uid;
+    document.getElementById("profIgn").textContent = ign;
+    document.getElementById("profUid").textContent = uid;
+
+    if (m.filled < m.total) m.filled += 1;
+    state.joined.unshift({ ...m, ign, uid });
+    closeSheet("joinSheet");
+    renderHomeMatches();
+    renderAllTournaments();
+    showToast(`Joined ${m.title} as ${ign}`);
+}
+
+function submitDemoDeposit() {
+    const amt = Number(document.getElementById("depAmount").value);
+    const utr = document.getElementById("depUtr").value.trim();
+    if (!amt || amt <= 0 || !utr) {
+        showToast("Enter valid amount and UTR number");
+        return;
+    }
+    state.tx.unshift({
+        title: `Deposit Request (UTR: ${utr})`,
+        time: "Pending Admin Verify (UI)",
+        amt: `+₹${amt}`
+    });
+    closeSheet("depositSheet");
+    renderWallet();
+    showToast("Deposit request recorded in UI preview");
+}
+
+function renderJoined() {
+    const box = document.getElementById("joinedMatchesContainer");
+    if (!state.joined.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No joined matches yet. Tap <strong>JOIN NOW</strong> on any match to test.</div>`;
+        return;
+    }
+    box.innerHTML = state.joined.map(j => `
+        <div class="match-card">
+            <span class="mode-pill">${j.mode}</span>
+            <div class="match-name">${j.title}</div>
+            <div class="match-time" style="margin-bottom:10px;">IGN: <strong>${j.ign}</strong> • UID: <strong>${j.uid}</strong></div>
+            <div class="match-meta" style="margin-bottom:0;">
+                <div><div class="meta-k">Room ID</div><div class="meta-v">${j.roomId}</div></div>
+                <div><div class="meta-k">Password</div><div class="meta-v">${j.roomPass}</div></div>
+                <div><div class="meta-k">Time</div><div class="meta-v">${j.time.split("•")[1] || j.time}</div></div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderWallet() {
+    const box = document.getElementById("txList");
+    box.innerHTML = state.tx.map(item => `
+        <div class="winner-card">
+            <div>
+                <strong>${item.title}</strong>
+                <div style="font-size:11px; color:var(--muted);">${item.time}</div>
+            </div>
+            <div class="winner-amt">${item.amt}</div>
+        </div>
+    `).join("");
+}
+
+/* ============================================================
+   BANNER SLIDER (AUTO + TOUCH SWIPE, 5s TIMER)
+   ============================================================ */
+(function initBannerSlider() {
+    const slider = document.getElementById('bannerSlider');
+    const track = document.getElementById('bannerTrack');
+    const dotsWrap = document.getElementById('bannerDots');
+    const timerFill = document.getElementById('bannerTimerFill');
+
+    if (!slider || !track) return;
+
+    const slides = Array.from(track.querySelectorAll('.banner-slide'));
+    const total = slides.length;
+    const SLIDE_DURATION = 5000; // 5 seconds per poster
+
+    let currentIndex = 0;
+    let autoTimer = null;
+    let progressTimer = null;
+    let progressStart = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragDeltaX = 0;
+    let isPaused = false;
+
+    /* Create dots */
+    dotsWrap.innerHTML = '';
+    slides.forEach((_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
+        dot.setAttribute('aria-label', 'Go to banner ' + (i + 1));
+        dot.addEventListener('click', () => {
+            goToSlide(i);
+            restartAuto();
+        });
+        dotsWrap.appendChild(dot);
+    });
+    const dots = Array.from(dotsWrap.querySelectorAll('.banner-dot'));
+
+    function updateTrackPosition(offsetX = 0) {
+        const width = slider.clientWidth;
+        track.style.transition = isDragging ? 'none' : 'transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1)';
+        track.style.transform = `translateX(${-(currentIndex * width) + offsetX}px)`;
+    }
+
+    function updateDots() {
+        dots.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+    }
+
+    function goToSlide(index) {
+        currentIndex = (index + total) % total;
+        updateTrackPosition(0);
+        updateDots();
+        resetProgressBar();
+    }
+
+    function nextSlide() {
+        goToSlide(currentIndex + 1);
+    }
+
+    /* Auto timer */
+    function startAuto() {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => {
+            nextSlide();
+            startAuto();
+        }, SLIDE_DURATION);
+    }
+
+    function restartAuto() {
+        if (isPaused) return;
+        clearTimeout(autoTimer);
+        startAuto();
+        resetProgressBar();
+    }
+
+    /* Progress bar animation */
+    function resetProgressBar() {
+        if (!timerFill) return;
+        clearInterval(progressTimer);
+        progressStart = Date.now();
+        timerFill.style.width = '0%';
+        progressTimer = setInterval(() => {
+            if (isPaused) {
+                progressStart = Date.now() - (Date.now() - progressStart); // keep same
+                return;
+            }
+            const elapsed = Date.now() - progressStart;
+            const pct = Math.min(100, (elapsed / SLIDE_DURATION) * 100);
+            timerFill.style.width = pct + '%';
+            if (pct >= 100) {
+                clearInterval(progressTimer);
+            }
+        }, 50);
+    }
+
+    /* Pause/resume when page not visible */
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            isPaused = true;
+            clearTimeout(autoTimer);
+        } else {
+            isPaused = false;
+            restartAuto();
+        }
+    });
+
+    /* ===== Touch / Pointer Swipe ===== */
+    function getClientX(e) {
+        if (e.touches && e.touches.length) return e.touches[0].clientX;
+        if (e.changedTouches && e.changedTouches.length) return e.changedTouches[0].clientX;
+        return e.clientX;
+    }
+
+    function onDragStart(e) {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        isDragging = true;
+        dragStartX = getClientX(e);
+        dragDeltaX = 0;
+        clearTimeout(autoTimer);
+        updateTrackPosition(0);
+    }
+
+    function onDragMove(e) {
+        if (!isDragging) return;
+        dragDeltaX = getClientX(e) - dragStartX;
+        const width = slider.clientWidth;
+        // Slight resistance at edges
+        if ((currentIndex === 0 && dragDeltaX > 0) || (currentIndex === total - 1 && dragDeltaX < 0)) {
+            dragDeltaX = dragDeltaX * 0.35;
+        }
+        updateTrackPosition(dragDeltaX);
+        if (Math.abs(dragDeltaX) > 8 && e.cancelable) e.preventDefault();
+    }
+
+    function onDragEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        const width = slider.clientWidth;
+        const threshold = width * 0.2;
+
+        if (dragDeltaX < -threshold) {
+            goToSlide(currentIndex + 1);
+        } else if (dragDeltaX > threshold) {
+            goToSlide(currentIndex - 1);
+        } else {
+            updateTrackPosition(0);
+        }
+        dragDeltaX = 0;
+        restartAuto();
+    }
+
+    // Touch events
+    track.addEventListener('touchstart', onDragStart, { passive: true });
+    track.addEventListener('touchmove', onDragMove, { passive: false });
+    track.addEventListener('touchend', onDragEnd);
+    track.addEventListener('touchcancel', onDragEnd);
+
+    // Mouse events (desktop)
+    track.addEventListener('mousedown', onDragStart);
+    window.addEventListener('mousemove', onDragMove);
+    window.addEventListener('mouseup', onDragEnd);
+
+    // Prevent accidental click-drag selection
+    track.addEventListener('dragstart', e => e.preventDefault());
+
+    // Recalculate on resize
+    window.addEventListener('resize', () => {
+        updateTrackPosition(0);
+    });
+
+    // Start everything
+    updateTrackPosition(0);
+    updateDots();
+    startAuto();
+    resetProgressBar();
+})();
+/* ============================================================
+   END BANNER SLIDER
+   ============================================================ */
+
+renderAllCanvases();
+syncWalletUI();
+renderHomeMatches();
+renderAllTournaments();
+renderWinners();
+renderWallet();
+</script>
+</body>
+</html>
