@@ -256,8 +256,17 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 8px;
+}
+
+.admin-poster-thumb {
+    width: 66px;
+    height: 66px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
 }
 
 .badge {
@@ -471,17 +480,20 @@ body {
         <div class="card">
             <div class="card-title">
                 <canvas class="sec-ico" data-icon="plus" width="40" height="40"></canvas>
-                <span>Create New Match / CS 1V1</span>
+                <span>Create New Match / CS &amp; BR</span>
             </div>
 
             <div class="grid-2">
                 <div class="field">
-                    <label for="mMode">Mode</label>
+                    <label for="mMode">Mode (CS / BR)</label>
                     <select id="mMode">
                         <option value="CS 1V1">CS 1V1</option>
-                        <option value="SOLO">SOLO</option>
-                        <option value="DUO">DUO</option>
-                        <option value="SQUAD">SQUAD</option>
+                        <option value="CS 2V2">CS 2V2</option>
+                        <option value="CS 3V3">CS 3V3</option>
+                        <option value="CS 4V4">CS 4V4</option>
+                        <option value="SOLO">BR SOLO</option>
+                        <option value="DUO">BR DUO</option>
+                        <option value="SQUAD">BR SQUAD</option>
                     </select>
                 </div>
                 <div class="field">
@@ -496,6 +508,11 @@ body {
             <div class="field">
                 <label for="mTitle">Match Title</label>
                 <input type="text" id="mTitle" placeholder="e.g. CS 1V1 Paid Rush #15">
+            </div>
+
+            <div class="field">
+                <label for="mPoster">Poster / Banner Image (Auto by Mode if blank)</label>
+                <input type="text" id="mPoster" placeholder="Auto: cs1v1.png, cs2v2.png, solo.png...">
             </div>
 
             <div class="grid-2">
@@ -581,6 +598,23 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+
+const MODE_POSTERS = {
+    "CS 1V1": "cs1v1.png",
+    "CS 2V2": "cs2v2.png",
+    "CS 3V3": "cs3v3.png",
+    "CS 4V4": "cs4v4.png",
+    "SOLO": "solo.png",
+    "DUO": "duo.png",
+    "SQUAD": "squad.png"
+};
+
+function getPosterForMode(mode, customPoster = "") {
+    const cleanCustom = String(customPoster || "").trim();
+    if (cleanCustom) return cleanCustom;
+    const key = String(mode || "").toUpperCase().trim();
+    return MODE_POSTERS[key] || "image1.png";
+}
 
 function drawAdminLogo(canvas) {
     if (!canvas) return;
@@ -680,6 +714,7 @@ async function addMatchDB() {
     const mode = document.getElementById("mMode").value;
     const status = document.getElementById("mStatus").value;
     const title = document.getElementById("mTitle").value.trim() || `${mode} Custom Match #${adminState.matches.length + 1}`;
+    const poster = getPosterForMode(mode, document.getElementById("mPoster").value);
     const map = document.getElementById("mMap").value.trim() || "Bermuda";
     const time = document.getElementById("mTime").value.trim() || "Today • 08:00 PM";
     const entry = Math.max(0, Number(document.getElementById("mEntry").value) || 0);
@@ -694,6 +729,7 @@ async function addMatchDB() {
         mode,
         status,
         title,
+        poster,
         map,
         time,
         entry,
@@ -706,9 +742,10 @@ async function addMatchDB() {
     });
 
     document.getElementById("mTitle").value = "";
+    document.getElementById("mPoster").value = "";
     document.getElementById("mRoomId").value = "";
     document.getElementById("mRoomPass").value = "";
-    showToast(`${mode} match published to database`);
+    showToast(`${mode} match published with ${poster}`);
 }
 
 async function toggleMatchStatus(id) {
@@ -755,10 +792,12 @@ function renderAdminMatches() {
 
     box.innerHTML = adminState.matches.map(m => {
         const filled = getFilledCount(m);
+        const posterSrc = getPosterForMode(m.mode, m.poster);
         return `
             <div class="admin-match">
                 <div class="admin-match-top">
-                    <div>
+                    <img class="admin-poster-thumb" src="${posterSrc}" alt="${m.mode} poster">
+                    <div style="flex:1;">
                         <span class="badge">${m.mode} • ${m.status}</span>
                         <div class="m-title">${m.title}</div>
                         <div class="m-sub">${m.map} • ${m.time} • Slots: ${filled}/${m.total}</div>
