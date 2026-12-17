@@ -92,9 +92,9 @@ body {
 .pill-tag {
     padding: 6px 11px;
     border-radius: 999px;
-    background: rgba(147, 51, 234, 0.22);
-    border: 1px solid rgba(216, 180, 254, 0.35);
-    color: var(--neon);
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: var(--ok);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.5px;
@@ -417,7 +417,7 @@ body {
             <canvas id="adminLogo" class="canvas-logo" width="76" height="76"></canvas>
             <div class="brand-name">PURPLE <span>ADMIN</span></div>
         </div>
-        <span class="pill-tag">UI PREVIEW</span>
+        <span class="pill-tag">LIVE DB</span>
     </header>
 
     <div class="stats-grid">
@@ -443,6 +443,31 @@ body {
 
     <!-- MATCHES & CREATE FORM TAB -->
     <section id="panel-matches" class="panel active">
+        <!-- Social Links Card (Live Synced With Home Tournament Information) -->
+        <div class="card">
+            <div class="card-title">
+                <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                <span>Tournament Info Links (YT / Insta / WA)</span>
+            </div>
+
+            <div class="field">
+                <label for="socYt">YouTube Link</label>
+                <input type="url" id="socYt" placeholder="https://youtube.com/@yourchannel">
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label for="socIg">Instagram Link</label>
+                    <input type="url" id="socIg" placeholder="https://instagram.com/yourpage">
+                </div>
+                <div class="field">
+                    <label for="socWa">WhatsApp Link</label>
+                    <input type="url" id="socWa" placeholder="https://whatsapp.com/channel/...">
+                </div>
+            </div>
+
+            <button type="button" class="btn-pri" onclick="saveSocialLinksDB()">Save Social Links</button>
+        </div>
+
         <div class="card">
             <div class="card-title">
                 <canvas class="sec-ico" data-icon="plus" width="40" height="40"></canvas>
@@ -511,7 +536,7 @@ body {
                 <input type="text" id="mRoomPass" placeholder="e.g. 4455">
             </div>
 
-            <button type="button" class="btn-pri" onclick="addMatchPreview()">+ Add Match to List</button>
+            <button type="button" class="btn-pri" onclick="addMatchDB()">+ Publish Match</button>
         </div>
 
         <div class="card-title" style="padding-left:4px;">
@@ -521,18 +546,18 @@ body {
         <div id="adminMatchList"></div>
     </section>
 
-    <!-- WALLET UTR REQUESTS PREVIEW TAB -->
+    <!-- WALLET UTR REQUESTS TAB -->
     <section id="panel-deposits" class="panel">
         <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
-            Yahan users ki deposit/UTR requests ka layout preview dikh raha hai. Real system mein payment/UTR verify karke hi wallet credit hoga.
+            Yahan users ki deposit/UTR requests live aati hain. Approve karne par user ke Firebase wallet mein amount add ho jayega.
         </div>
         <div id="depositReqList"></div>
     </section>
 
-    <!-- WITHDRAWAL REQUESTS PREVIEW TAB -->
+    <!-- WITHDRAWAL REQUESTS TAB -->
     <section id="panel-withdrawals" class="panel">
         <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
-            Jab koi user withdrawal karega toh uska UPI ID, Amount, aur account detail yahan show hoga. Real system mein balance check + manual/gateway payout ke baad status update hoga.
+            Yahan users ki withdrawal requests live dikhengi. Mark Paid ya Reject karne par database status update hoga.
         </div>
         <div id="withdrawalReqList"></div>
     </section>
@@ -540,7 +565,23 @@ body {
 
 <div class="toast" id="toastBox"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
+const firebaseConfig = {
+    apiKey: "AIzaSyDPIjZjIyUdQBUEni3eaaAa3TWTAit_8y4",
+    authDomain: "freefire-tournament-45058.firebaseapp.com",
+    databaseURL: "https://freefire-tournament-45058-default-rtdb.firebaseio.com",
+    projectId: "freefire-tournament-45058",
+    storageBucket: "freefire-tournament-45058.firebasestorage.app",
+    messagingSenderId: "786635453008",
+    appId: "1:786635453008:web:88ee24e0b02bf846619755",
+    measurementId: "G-X961KLFG3C"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
 function drawAdminLogo(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -595,18 +636,10 @@ function drawSecIcon(canvas, type) {
 }
 
 const adminState = {
-    matches: [
-        { id: "adm1", mode: "CS 1V1", status: "UPCOMING", title: "CS 1V1 Paid Rush #14", map: "Iron Cage", time: "Today • 07:30 PM", entry: 10, prize: 18, filled: 1, total: 2, roomId: "8492014", roomPass: "9988" },
-        { id: "adm2", mode: "SOLO", status: "UPCOMING", title: "Bermuda Solo Rush #25", map: "Bermuda", time: "Today • 09:00 PM", entry: 20, prize: 280, filled: 12, total: 48, roomId: "Pending", roomPass: "Pending" }
-    ],
-    deposits: [
-        { id: "d1", user: "player1@gmail.com", amt: 50, utr: "634819204712", status: "PENDING" },
-        { id: "d2", user: "gamer99@gmail.com", amt: 100, utr: "634819991204", status: "PENDING" }
-    ],
-    withdrawals: [
-        { id: "w1", user: "player1@gmail.com", ign: "ShadowQueen", upi: "shadowqueen@okaxis", amt: 120, status: "PENDING", time: "10 mins ago" },
-        { id: "w2", user: "gamer99@gmail.com", ign: "NeonViper", upi: "neonviper@ybl", amt: 250, status: "PENDING", time: "35 mins ago" }
-    ]
+    matches: [],
+    bookingsByMatch: {},
+    deposits: [],
+    withdrawals: []
 };
 
 function showToast(msg) {
@@ -630,7 +663,20 @@ function syncStats() {
     document.getElementById("statWithdraw").textContent = adminState.withdrawals.filter(w => w.status === "PENDING").length;
 }
 
-function addMatchPreview() {
+async function saveSocialLinksDB() {
+    const youtube = document.getElementById("socYt").value.trim();
+    const instagram = document.getElementById("socIg").value.trim();
+    const whatsapp = document.getElementById("socWa").value.trim();
+
+    await db.ref("settings/socialLinks").set({
+        youtube,
+        instagram,
+        whatsapp
+    });
+    showToast("YouTube, Instagram & WhatsApp links saved!");
+}
+
+async function addMatchDB() {
     const mode = document.getElementById("mMode").value;
     const status = document.getElementById("mStatus").value;
     const title = document.getElementById("mTitle").value.trim() || `${mode} Custom Match #${adminState.matches.length + 1}`;
@@ -642,119 +688,156 @@ function addMatchPreview() {
     const roomId = document.getElementById("mRoomId").value.trim() || "Pending";
     const roomPass = document.getElementById("mRoomPass").value.trim() || "Pending";
 
-    adminState.matches.unshift({
-        id: "adm_" + Date.now(),
-        mode, status, title, map, time, entry, prize,
-        filled: 0, total, roomId, roomPass
+    const ref = db.ref("matches").push();
+    await ref.set({
+        id: ref.key,
+        mode,
+        status,
+        title,
+        map,
+        time,
+        entry,
+        prize,
+        filled: 0,
+        total,
+        roomId,
+        roomPass,
+        createdAt: Date.now()
     });
 
     document.getElementById("mTitle").value = "";
     document.getElementById("mRoomId").value = "";
     document.getElementById("mRoomPass").value = "";
-
-    renderAdminMatches();
-    syncStats();
-    showToast(`${mode} match added to preview list`);
+    showToast(`${mode} match published to database`);
 }
 
-function toggleMatchStatus(id) {
+async function toggleMatchStatus(id) {
     const m = adminState.matches.find(x => x.id === id);
     if (!m) return;
-    m.status = m.status === "UPCOMING" ? "LIVE" : "UPCOMING";
-    renderAdminMatches();
-    showToast(`Status changed to ${m.status}`);
+    const nextStatus = m.status === "UPCOMING" ? "LIVE" : "UPCOMING";
+    await db.ref("matches/" + id).update({ status: nextStatus });
+    showToast(`Status changed to ${nextStatus}`);
 }
 
-function quickSetRoom(id) {
+async function quickSetRoom(id) {
     const m = adminState.matches.find(x => x.id === id);
     if (!m) return;
     const rid = prompt("Enter Room ID:", m.roomId === "Pending" ? "" : m.roomId);
     if (rid === null) return;
     const rpass = prompt("Enter Room Password:", m.roomPass === "Pending" ? "" : m.roomPass);
     if (rpass === null) return;
-    m.roomId = rid.trim() || "Pending";
-    m.roomPass = rpass.trim() || "Pending";
-    renderAdminMatches();
-    showToast("Room details updated (UI preview)");
+
+    const cleanId = rid.trim() || "Pending";
+    const cleanPass = rpass.trim() || "Pending";
+    await db.ref("matches/" + id).update({
+        roomId: cleanId,
+        roomPass: cleanPass
+    });
+    showToast("Room ID & Password updated for booked users");
 }
 
-function deleteMatchPreview(id) {
-    adminState.matches = adminState.matches.filter(x => x.id !== id);
-    renderAdminMatches();
-    syncStats();
-    showToast("Match removed from preview");
+async function deleteMatchDB(id) {
+    await db.ref("matches/" + id).remove();
+    showToast("Match deleted from database");
+}
+
+function getFilledCount(match) {
+    const bookingsCount = Object.keys(adminState.bookingsByMatch[match.id] || {}).length;
+    return Math.max(Number(match.filled || 0), bookingsCount);
 }
 
 function renderAdminMatches() {
     const box = document.getElementById("adminMatchList");
     if (!adminState.matches.length) {
-        box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No matches in list. Use the form above to add one.</div>`;
+        box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No matches in database yet. Use the form above to create one.</div>`;
         return;
     }
 
-    box.innerHTML = adminState.matches.map(m => `
-        <div class="admin-match">
-            <div class="admin-match-top">
-                <div>
-                    <span class="badge">${m.mode} • ${m.status}</span>
-                    <div class="m-title">${m.title}</div>
-                    <div class="m-sub">${m.map} • ${m.time} • Slots: ${m.filled}/${m.total}</div>
+    box.innerHTML = adminState.matches.map(m => {
+        const filled = getFilledCount(m);
+        return `
+            <div class="admin-match">
+                <div class="admin-match-top">
+                    <div>
+                        <span class="badge">${m.mode} • ${m.status}</span>
+                        <div class="m-title">${m.title}</div>
+                        <div class="m-sub">${m.map} • ${m.time} • Slots: ${filled}/${m.total}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:13px; font-weight:800; color:var(--neon);">Prize ₹${m.prize}</div>
+                        <div style="font-size:11.5px; color:var(--muted);">Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry}</div>
+                    </div>
                 </div>
-                <div style="text-align:right;">
-                    <div style="font-size:13px; font-weight:800; color:var(--neon);">Prize ₹${m.prize}</div>
-                    <div style="font-size:11.5px; color:var(--muted);">Entry ${m.entry === 0 ? "FREE" : "₹" + m.entry}</div>
+                <div class="room-box">
+                    <span>Room ID: <strong>${m.roomId || "Pending"}</strong></span>
+                    <span>Pass: <strong>${m.roomPass || "Pending"}</strong></span>
+                </div>
+                <div class="act-row">
+                    <button type="button" class="btn-mini" onclick="toggleMatchStatus('${m.id}')">Toggle Status</button>
+                    <button type="button" class="btn-mini" onclick="quickSetRoom('${m.id}')">Set Room</button>
+                    <button type="button" class="btn-del" onclick="deleteMatchDB('${m.id}')">Delete</button>
                 </div>
             </div>
-            <div class="room-box">
-                <span>Room ID: <strong>${m.roomId}</strong></span>
-                <span>Pass: <strong>${m.roomPass}</strong></span>
-            </div>
-            <div class="act-row">
-                <button type="button" class="btn-mini" onclick="toggleMatchStatus('${m.id}')">Toggle Status</button>
-                <button type="button" class="btn-mini" onclick="quickSetRoom('${m.id}')">Set Room</button>
-                <button type="button" class="btn-del" onclick="deleteMatchPreview('${m.id}')">Delete</button>
-            </div>
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
-function handleDepositAction(id, action) {
+async function handleDepositAction(id, action) {
     const item = adminState.deposits.find(d => d.id === id);
-    if (!item) return;
-    item.status = action;
-    renderDeposits();
-    syncStats();
-    showToast(`UTR ${item.utr} marked as ${action} (UI preview)`);
+    if (!item || item.status !== "PENDING") return;
+
+    await db.ref("depositRequests/" + id).update({ status: action });
+
+    if (action === "APPROVED" && item.uid) {
+        const amt = Number(item.amount || item.amt || 0);
+        await db.ref(`users/${item.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+    }
+
+    showToast(`UTR ${item.utr} marked as ${action}`);
 }
 
 function renderDeposits() {
     const box = document.getElementById("depositReqList");
-    box.innerHTML = adminState.deposits.map(d => `
-        <div class="req-item">
-            <div class="req-top">
-                <div>
-                    <div style="font-size:13.5px; font-weight:800;">${d.user}</div>
-                    <div style="font-size:11.5px; color:var(--muted);">UTR: ${d.utr} • Status: <strong>${d.status}</strong></div>
+    if (!adminState.deposits.length) {
+        box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No deposit UTR requests yet.</div>`;
+        return;
+    }
+
+    box.innerHTML = adminState.deposits.map(d => {
+        const amt = Number(d.amount || d.amt || 0);
+        const userLabel = d.name || d.uid || "Player";
+        return `
+            <div class="req-item">
+                <div class="req-top">
+                    <div>
+                        <div style="font-size:13.5px; font-weight:800;">${userLabel}</div>
+                        <div style="font-size:11.5px; color:var(--muted);">UTR: ${d.utr} • Status: <strong>${d.status}</strong></div>
+                    </div>
+                    <div class="req-amt">+₹${amt}</div>
                 </div>
-                <div class="req-amt">+₹${d.amt}</div>
+                ${d.status === "PENDING" ? `
+                    <div class="req-btns">
+                        <button type="button" class="btn-ok" onclick="handleDepositAction('${d.id}', 'APPROVED')">Approve</button>
+                        <button type="button" class="btn-del" onclick="handleDepositAction('${d.id}', 'REJECTED')">Reject</button>
+                    </div>
+                ` : ""}
             </div>
-            ${d.status === "PENDING" ? `
-                <div class="req-btns">
-                    <button type="button" class="btn-ok" onclick="handleDepositAction('${d.id}', 'APPROVED')">Approve</button>
-                    <button type="button" class="btn-del" onclick="handleDepositAction('${d.id}', 'REJECTED')">Reject</button>
-                </div>
-            ` : ""}
-        </div>
-    `).join("");
+        `;
+    }).join("");
 }
 
-function handleWithdrawalAction(id, action) {
+async function handleWithdrawalAction(id, action) {
     const item = adminState.withdrawals.find(w => w.id === id);
-    if (!item) return;
-    item.status = action;
-    renderWithdrawals();
-    syncStats();
-    showToast(`Withdrawal (₹${item.amt}) marked as ${action} (UI preview)`);
+    if (!item || item.status !== "PENDING") return;
+
+    await db.ref("withdrawalRequests/" + id).update({ status: action });
+
+    if (action === "REJECTED" && item.uid) {
+        const amt = Number(item.amount || item.amt || 0);
+        await db.ref(`users/${item.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+    }
+
+    showToast(`Withdrawal marked as ${action}`);
 }
 
 function renderWithdrawals() {
@@ -764,26 +847,65 @@ function renderWithdrawals() {
         return;
     }
 
-    box.innerHTML = adminState.withdrawals.map(w => `
-        <div class="req-item">
-            <div class="req-top">
-                <div>
-                    <div style="font-size:13.5px; font-weight:800;">${w.ign} <span style="color:var(--muted); font-weight:600;">(${w.user})</span></div>
-                    <div style="font-size:11.5px; color:var(--muted);">${w.time} • Status: <strong>${w.status}</strong></div>
+    box.innerHTML = adminState.withdrawals.map(w => {
+        const amt = Number(w.amount || w.amt || 0);
+        return `
+            <div class="req-item">
+                <div class="req-top">
+                    <div>
+                        <div style="font-size:13.5px; font-weight:800;">${w.ign || "Player"} <span style="color:var(--muted); font-weight:600;">(${w.uid || ""})</span></div>
+                        <div style="font-size:11.5px; color:var(--muted);">Status: <strong>${w.status}</strong></div>
+                    </div>
+                    <div class="req-amt out">₹${amt}</div>
                 </div>
-                <div class="req-amt out">₹${w.amt}</div>
-            </div>
-            <div class="upi-pill">
-                UPI ID: <strong>${w.upi}</strong>
-            </div>
-            ${w.status === "PENDING" ? `
-                <div class="req-btns">
-                    <button type="button" class="btn-ok" onclick="handleWithdrawalAction('${w.id}', 'PAID')">Mark Paid</button>
-                    <button type="button" class="btn-del" onclick="handleWithdrawalAction('${w.id}', 'REJECTED')">Reject</button>
+                <div class="upi-pill">
+                    UPI ID: <strong>${w.upi || "Not Provided"}</strong>
                 </div>
-            ` : ""}
-        </div>
-    `).join("");
+                ${w.status === "PENDING" ? `
+                    <div class="req-btns">
+                        <button type="button" class="btn-ok" onclick="handleWithdrawalAction('${w.id}', 'PAID')">Mark Paid</button>
+                        <button type="button" class="btn-del" onclick="handleWithdrawalAction('${w.id}', 'REJECTED')">Reject</button>
+                    </div>
+                ` : ""}
+            </div>
+        `;
+    }).join("");
+}
+
+function attachDBListeners() {
+    db.ref("settings/socialLinks").on("value", snap => {
+        const data = snap.val();
+        if (!data) return;
+        document.getElementById("socYt").value = data.youtube || "";
+        document.getElementById("socIg").value = data.instagram || "";
+        document.getElementById("socWa").value = data.whatsapp || "";
+    });
+
+    db.ref("bookings").on("value", snap => {
+        adminState.bookingsByMatch = snap.val() || {};
+        renderAdminMatches();
+    });
+
+    db.ref("matches").on("value", snap => {
+        const val = snap.val() || {};
+        adminState.matches = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
+        renderAdminMatches();
+        syncStats();
+    });
+
+    db.ref("depositRequests").on("value", snap => {
+        const val = snap.val() || {};
+        adminState.deposits = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
+        renderDeposits();
+        syncStats();
+    });
+
+    db.ref("withdrawalRequests").on("value", snap => {
+        const val = snap.val() || {};
+        adminState.withdrawals = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
+        renderWithdrawals();
+        syncStats();
+    });
 }
 
 drawAdminLogo(document.getElementById("adminLogo"));
@@ -792,6 +914,7 @@ renderAdminMatches();
 renderDeposits();
 renderWithdrawals();
 syncStats();
+attachDBListeners();
 </script>
 </body>
 </html>
