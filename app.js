@@ -1,0 +1,757 @@
+const firebaseConfig = {
+    apiKey: "AIzaSyDPIjZjIyUdQBUEni3eaaAa3TWTAit_8y4",
+    authDomain: "freefire-tournament-45058.firebaseapp.com",
+    databaseURL: "https://freefire-tournament-45058-default-rtdb.firebaseio.com",
+    projectId: "freefire-tournament-45058",
+    storageBucket: "freefire-tournament-45058.firebasestorage.app",
+    messagingSenderId: "786635453008",
+    appId: "1:786635453008:web:88ee24e0b02bf846619755",
+    measurementId: "G-X961KLFG3C"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const MODE_POSTERS = {
+    "CS 1V1": "cs1v1.png",
+    "CS 2V2": "cs2v2.png",
+    "CS 3V3": "cs3v3.png",
+    "CS 4V4": "cs4v4.png",
+    "SOLO": "solo.png",
+    "DUO": "duo.png",
+    "SQUAD": "squad.png"
+};
+
+function getMatchPoster(m) {
+    if (m && String(m.poster || "").trim()) {
+        return String(m.poster).trim();
+    }
+    const key = String((m && m.mode) || "").toUpperCase().trim();
+    return MODE_POSTERS[key] || "image1.png";
+}
+
+const state = {
+    user: null,
+    wallet: 0,
+    activeStatus: "UPCOMING",
+    activeMode: "ALL",
+    selectedMatchId: null,
+    playerIgn: "",
+    playerUid: "",
+    matches: [],
+    joinedMap: {},
+    bookingsByMatch: {},
+    socialLinks: {
+        instagram: "https://instagram.com",
+        whatsapp: "https://whatsapp.com",
+        youtube: "https://youtube.com"
+    }
+};
+
+function showToast(msg) {
+    const t = document.getElementById("toastBox");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function applySocialLinks() {
+    const ig = document.getElementById("linkInstagram");
+    const wa = document.getElementById("linkWhatsApp");
+    const yt = document.getElementById("linkYouTube");
+    if (ig) ig.href = state.socialLinks.instagram || "https://instagram.com";
+    if (wa) wa.href = state.socialLinks.whatsapp || "https://whatsapp.com";
+    if (yt) yt.href = state.socialLinks.youtube || "https://youtube.com";
+}
+
+function openTournamentMenu() {
+    document.getElementById("tournamentMenuSheet").classList.add("open");
+}
+
+function goToTournamentMatches() {
+    closeSheet("tournamentMenuSheet");
+    openAllTournaments();
+}
+
+function openTournamentInfoSheet() {
+    closeSheet("tournamentMenuSheet");
+    applySocialLinks();
+    document.getElementById("tournamentInfoSheet").classList.add("open");
+}
+
+/* Professional Canvas Logos & Icons */
+function drawBrandLogo(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, "#3b0764");
+    bgGrad.addColorStop(0.5, "#7e22ce");
+    bgGrad.addColorStop(1, "#c026d3");
+
+    ctx.fillStyle = bgGrad;
+    ctx.beginPath();
+    ctx.roundRect(3, 3, w - 6, h - 6, 20);
+    ctx.fill();
+
+    // Inner neon border frame
+    ctx.strokeStyle = "rgba(240, 171, 252, 0.72)";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, w - 16, h - 16, 15);
+    ctx.stroke();
+
+    // Subtle diagonal sheen
+    const sheen = ctx.createLinearGradient(0, 0, w, h);
+    sheen.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+    sheen.addColorStop(0.45, "rgba(255, 255, 255, 0.0)");
+    ctx.fillStyle = sheen;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, w - 16, h - 16, 15);
+    ctx.fill();
+
+    // Crisp PA emblem text with shadow
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 3, 28, 0.85)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `900 ${Math.round(w * 0.35)}px Inter, Segoe UI, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PA", w * 0.5, h * 0.53);
+    ctx.restore();
+}
+
+function drawBoltIcon(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const grad = ctx.createLinearGradient(w * 0.2, h * 0.1, w * 0.8, h * 0.9);
+    grad.addColorStop(0, "#f5d0fe");
+    grad.addColorStop(0.5, "#e879f9");
+    grad.addColorStop(1, "#a855f7");
+
+    ctx.save();
+    ctx.shadowColor = "rgba(232, 121, 249, 0.65)";
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.57, h * 0.07);
+    ctx.lineTo(w * 0.21, h * 0.54);
+    ctx.lineTo(w * 0.47, h * 0.54);
+    ctx.lineTo(w * 0.38, h * 0.93);
+    ctx.lineTo(w * 0.79, h * 0.44);
+    ctx.lineTo(w * 0.53, h * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawBellIcon(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const strokeCol = "#f3e8ff";
+    const fillGrad = ctx.createLinearGradient(0, h * 0.15, 0, h * 0.85);
+    fillGrad.addColorStop(0, "rgba(216, 180, 254, 0.38)");
+    fillGrad.addColorStop(1, "rgba(147, 51, 234, 0.16)");
+
+    ctx.strokeStyle = strokeCol;
+    ctx.fillStyle = fillGrad;
+    ctx.lineWidth = Math.max(2.2, w * 0.062);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Top loop
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.18, w * 0.06, Math.PI, 0);
+    ctx.stroke();
+
+    // Bell dome
+    ctx.beginPath();
+    ctx.moveTo(w * 0.26, h * 0.45);
+    ctx.quadraticCurveTo(w * 0.26, h * 0.22, w * 0.5, h * 0.22);
+    ctx.quadraticCurveTo(w * 0.74, h * 0.22, w * 0.74, h * 0.45);
+    ctx.lineTo(w * 0.82, h * 0.68);
+    ctx.lineTo(w * 0.18, h * 0.68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Clapper
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.78, w * 0.075, 0, Math.PI * 2);
+    ctx.fillStyle = "#e879f9";
+    ctx.fill();
+}
+
+function drawGlyph(canvas, type, active = false) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const strokeCol = active ? "#ffffff" : "#e9d5ff";
+    const fillGrad = ctx.createLinearGradient(0, h * 0.15, w, h * 0.85);
+    fillGrad.addColorStop(0, active ? "rgba(255, 255, 255, 0.32)" : "rgba(192, 132, 252, 0.30)");
+    fillGrad.addColorStop(1, active ? "rgba(255, 255, 255, 0.10)" : "rgba(126, 34, 206, 0.14)");
+
+    ctx.strokeStyle = strokeCol;
+    ctx.fillStyle = fillGrad;
+    ctx.lineWidth = Math.max(2.2, w * 0.058);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (type === "home") {
+        // Roof & house body
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.15);
+        ctx.lineTo(w * 0.85, h * 0.45);
+        ctx.lineTo(w * 0.74, h * 0.45);
+        ctx.lineTo(w * 0.74, h * 0.84);
+        ctx.lineTo(w * 0.26, h * 0.84);
+        ctx.lineTo(w * 0.26, h * 0.45);
+        ctx.lineTo(w * 0.15, h * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Door detail
+        ctx.beginPath();
+        ctx.roundRect(w * 0.42, h * 0.56, w * 0.16, h * 0.28, [4, 4, 0, 0]);
+        ctx.stroke();
+
+    } else if (type === "trophy") {
+        // Cup bowl
+        ctx.beginPath();
+        ctx.moveTo(w * 0.28, h * 0.20);
+        ctx.lineTo(w * 0.72, h * 0.20);
+        ctx.lineTo(w * 0.67, h * 0.48);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.62, w * 0.33, h * 0.48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Left & right handles
+        ctx.beginPath();
+        ctx.moveTo(w * 0.28, h * 0.25);
+        ctx.quadraticCurveTo(w * 0.13, h * 0.25, w * 0.15, h * 0.39);
+        ctx.quadraticCurveTo(w * 0.17, h * 0.46, w * 0.31, h * 0.44);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.72, h * 0.25);
+        ctx.quadraticCurveTo(w * 0.87, h * 0.25, w * 0.85, h * 0.39);
+        ctx.quadraticCurveTo(w * 0.83, h * 0.46, w * 0.69, h * 0.44);
+        ctx.stroke();
+
+        // Stem & pedestal base
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5, h * 0.57);
+        ctx.lineTo(w * 0.5, h * 0.73);
+        ctx.moveTo(w * 0.32, h * 0.73);
+        ctx.lineTo(w * 0.68, h * 0.73);
+        ctx.moveTo(w * 0.26, h * 0.83);
+        ctx.lineTo(w * 0.74, h * 0.83);
+        ctx.stroke();
+
+    } else if (type === "pad") {
+        // Ergonomic controller silhouette
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, h * 0.30);
+        ctx.lineTo(w * 0.75, h * 0.30);
+        ctx.quadraticCurveTo(w * 0.88, h * 0.30, w * 0.90, h * 0.52);
+        ctx.quadraticCurveTo(w * 0.91, h * 0.74, w * 0.76, h * 0.74);
+        ctx.lineTo(w * 0.63, h * 0.60);
+        ctx.lineTo(w * 0.37, h * 0.60);
+        ctx.lineTo(w * 0.24, h * 0.74);
+        ctx.quadraticCurveTo(w * 0.09, h * 0.74, w * 0.10, h * 0.52);
+        ctx.quadraticCurveTo(w * 0.12, h * 0.30, w * 0.25, h * 0.30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // D-pad cross on left
+        ctx.beginPath();
+        ctx.moveTo(w * 0.31, h * 0.40);
+        ctx.lineTo(w * 0.31, h * 0.52);
+        ctx.moveTo(w * 0.25, h * 0.46);
+        ctx.lineTo(w * 0.37, h * 0.46);
+        ctx.stroke();
+
+        // Action buttons on right
+        ctx.fillStyle = active ? "#ffffff" : "#f0abfc";
+        ctx.beginPath();
+        ctx.arc(w * 0.68, h * 0.41, w * 0.036, 0, Math.PI * 2);
+        ctx.arc(w * 0.74, h * 0.48, w * 0.036, 0, Math.PI * 2);
+        ctx.arc(w * 0.62, h * 0.48, w * 0.036, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (type === "wallet") {
+        // Main wallet body
+        ctx.beginPath();
+        ctx.roundRect(w * 0.14, h * 0.24, w * 0.72, h * 0.52, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top fold line
+        ctx.beginPath();
+        ctx.moveTo(w * 0.20, h * 0.36);
+        ctx.lineTo(w * 0.76, h * 0.36);
+        ctx.stroke();
+
+        // Clasp / pocket badge
+        ctx.beginPath();
+        ctx.roundRect(w * 0.58, h * 0.44, w * 0.28, h * 0.20, 7);
+        ctx.fillStyle = active ? "rgba(255,255,255,0.22)" : "rgba(168,85,247,0.35)";
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = active ? "#ffffff" : "#f5d0fe";
+        ctx.beginPath();
+        ctx.arc(w * 0.68, h * 0.54, w * 0.038, 0, Math.PI * 2);
+        ctx.fill();
+
+    } else if (type === "user") {
+        // Head & shoulders
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.33, w * 0.155, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.20, h * 0.83);
+        ctx.quadraticCurveTo(w * 0.22, h * 0.56, w * 0.5, h * 0.56);
+        ctx.quadraticCurveTo(w * 0.78, h * 0.56, w * 0.80, h * 0.83);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+}
+
+function renderAllCanvases() {
+    drawBrandLogo(document.getElementById("brandCanvas"));
+    drawBellIcon(document.getElementById("bellCanvas"));
+    drawBoltIcon(document.getElementById("boltCanvas"));
+    document.querySelectorAll(".quick-ico-canvas").forEach(c => drawGlyph(c, c.dataset.icon, false));
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+        const c = btn.querySelector(".nav-ico-canvas");
+        if (c) drawGlyph(c, c.dataset.icon, btn.classList.contains("active"));
+    });
+}
+
+function syncWalletUI() {
+    document.getElementById("topWalletVal").textContent = state.wallet;
+    document.getElementById("walletBigVal").textContent = state.wallet;
+}
+
+function switchView(viewName) {
+    document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById("view-" + viewName);
+    if (target) target.classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+    renderAllCanvases();
+    if (viewName === "tournaments") renderAllTournaments();
+    if (viewName === "matches") renderJoined();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openAllTournaments() {
+    switchView("tournaments");
+}
+
+function filterStatus(status, btn) {
+    state.activeStatus = status;
+    document.querySelectorAll("#statusTabs .status-tab").forEach(t => t.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderAllTournaments();
+}
+
+function filterMode(mode, btn) {
+    state.activeMode = mode;
+    document.querySelectorAll("#modeChips .chip").forEach(c => c.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderAllTournaments();
+}
+
+function getBookedSeatsSet(matchId) {
+    const bookings = state.bookingsByMatch[matchId] || {};
+    const set = new Set();
+    Object.values(bookings).forEach(b => {
+        if (b && b.seat) set.add(Number(b.seat));
+    });
+    return set;
+}
+
+function buildMatchCardHTML(m) {
+    const bookedSeats = getBookedSeatsSet(m.id);
+    const filledCount = Math.max(Number(m.filled || 0), bookedSeats.size);
+    const totalCount = Number(m.total || 2);
+    const alreadyJoined = Boolean(state.joinedMap[m.id]);
+    const isFull = filledCount >= totalCount;
+    const isClosed = m.status === "COMPLETED";
+    const pct = Math.min(100, Math.round((filledCount / Math.max(1, totalCount)) * 100));
+    const entryLabel = Number(m.entry) === 0 ? "FREE" : `₹${m.entry}`;
+    const posterSrc = getMatchPoster(m);
+
+    let btnText = "JOIN NOW";
+    let disabledAttr = "";
+    let extraClass = "";
+
+    if (alreadyJoined) {
+        btnText = "JOINED";
+        disabledAttr = "disabled";
+        extraClass = "joined";
+    } else if (isClosed) {
+        btnText = "COMPLETED";
+        disabledAttr = "disabled";
+        extraClass = "full";
+    } else if (isFull) {
+        btnText = "SLOT FULL";
+        disabledAttr = "disabled";
+        extraClass = "full";
+    }
+
+    return `
+        <article class="match-card match-card-poster">
+            <div class="match-poster-box">
+                <img src="${posterSrc}" alt="${m.mode || "SOLO"} poster">
+                <span class="poster-mode-tag">${m.mode || "SOLO"}</span>
+            </div>
+
+            <div class="match-body-col">
+                <div class="match-top">
+                    <div>
+                        <span class="mode-pill">${m.mode || "SOLO"} • ${m.status || "UPCOMING"}</span>
+                        <div class="match-name">${m.title}</div>
+                        <div class="match-time">${m.time || "Scheduled"}</div>
+                    </div>
+                    <div class="prize-box">
+                        <div class="prize-lbl">Prize Pool</div>
+                        <div class="prize-val">₹${m.prize || 0}</div>
+                    </div>
+                </div>
+
+                <div class="match-meta">
+                    <div><div class="meta-k">Map</div><div class="meta-v">${m.map || "Bermuda"}</div></div>
+                    <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode || "SOLO"}</div></div>
+                    <div><div class="meta-k">Slots</div><div class="meta-v">${filledCount}/${totalCount}</div></div>
+                </div>
+
+                <div class="slot-bar"><div class="slot-fill" style="width:${pct}%"></div></div>
+
+                <div class="match-foot">
+                    <div class="entry-txt">Entry: <strong>${entryLabel}</strong></div>
+                    <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${m.id}')">
+                        ${btnText}
+                    </button>
+                </div>
+            </div>
+        </article>
+    `;
+}
+
+function renderHomeMatches() {
+    const box = document.getElementById("homeMatchList");
+    const openMatches = state.matches.filter(m => m.status !== "COMPLETED");
+    if (!openMatches.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No live or upcoming matches right now.</div>`;
+        return;
+    }
+    box.innerHTML = openMatches.slice(0, 3).map(buildMatchCardHTML).join("");
+}
+
+function renderAllTournaments() {
+    const box = document.getElementById("allMatchesList");
+    const list = state.matches.filter(m => {
+        if ((m.status || "UPCOMING") !== state.activeStatus) return false;
+        if (state.activeMode === "ALL") return true;
+        if (state.activeMode === "FREE") return Number(m.entry) === 0;
+        if (state.activeMode === "PAID") return Number(m.entry) > 0;
+        return (m.mode || "").toUpperCase() === state.activeMode;
+    });
+
+    if (!list.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No matches found in this filter.</div>`;
+        return;
+    }
+    box.innerHTML = list.map(buildMatchCardHTML).join("");
+}
+
+function populateSeatDropdown(match) {
+    const select = document.getElementById("seatSelect");
+    const total = Number(match.total || 2);
+    const taken = getBookedSeatsSet(match.id);
+    const options = [];
+    for (let seat = 1; seat <= total; seat++) {
+        if (!taken.has(seat)) {
+            options.push(`<option value="${seat}">Seat #${seat}</option>`);
+        }
+    }
+    select.innerHTML = options.join("");
+}
+
+function openJoinSheet(matchId) {
+    if (!state.user) return;
+    const m = state.matches.find(x => x.id === matchId);
+    if (!m || state.joinedMap[m.id] || m.status === "COMPLETED") return;
+
+    state.selectedMatchId = matchId;
+    document.getElementById("sheetMatchTitle").textContent = m.title;
+    document.getElementById("sheetMatchSub").textContent = `${m.mode} • Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry} • Prize ₹${m.prize}`;
+    populateSeatDropdown(m);
+    document.getElementById("ignInput").value = state.playerIgn;
+    document.getElementById("uidInput").value = state.playerUid;
+    document.getElementById("joinSheet").classList.add("open");
+}
+
+function closeSheet(id) {
+    document.getElementById(id).classList.remove("open");
+}
+
+function backdropClose(e, id) {
+    if (e.target.id === id) closeSheet(id);
+}
+
+async function confirmJoinMatch() {
+    if (!state.user) return;
+    const seat = Number(document.getElementById("seatSelect").value);
+    const ign = document.getElementById("ignInput").value.trim();
+    const uid = document.getElementById("uidInput").value.trim();
+
+    if (!seat || !ign || !uid) {
+        showToast("Please select a seat and enter IGN & UID");
+        return;
+    }
+
+    const m = state.matches.find(x => x.id === state.selectedMatchId);
+    if (!m) return;
+
+    const btn = document.getElementById("confirmJoinBtn");
+    btn.disabled = true;
+
+    try {
+        const bookingData = {
+            uid: state.user.uid,
+            email: state.user.email || "",
+            matchId: m.id,
+            seat,
+            ign,
+            uidGame: uid,
+            joinedAt: Date.now()
+        };
+
+        await db.ref(`bookings/${m.id}/${state.user.uid}`).set(bookingData);
+        await db.ref(`joinedMatches/${state.user.uid}/${m.id}`).set(bookingData);
+        await db.ref(`users/${state.user.uid}`).update({
+            defaultIgn: ign,
+            defaultUid: uid
+        });
+
+        await db.ref(`matches/${m.id}/filled`).transaction(curr => {
+            const bookedCount = Object.keys(state.bookingsByMatch[m.id] || {}).length;
+            return Math.max(Number(curr || 0), bookedCount);
+        });
+
+        closeSheet("joinSheet");
+        showToast(`Seat #${seat} booked for ${m.title}`);
+        switchView("matches");
+    } catch (err) {
+        showToast("Booking failed: " + (err.message || err));
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+/* Sirf jis user ne seat book ki hai uski ID mein Room ID & Password dikhega */
+function renderJoined() {
+    const box = document.getElementById("joinedMatchesContainer");
+    const myJoinedEntries = Object.values(state.joinedMap || {});
+
+    if (!myJoinedEntries.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Aapne abhi kisi match ki seat book nahi ki hai. Seat book karne ke baad Room ID &amp; Password yahan dikhega.</div>`;
+        return;
+    }
+
+    const matchById = {};
+    state.matches.forEach(m => { matchById[m.id] = m; });
+
+    box.innerHTML = myJoinedEntries.map(j => {
+        const liveMatch = matchById[j.matchId] || {};
+        const title = liveMatch.title || j.matchId;
+        const mode = liveMatch.mode || "SOLO";
+        const time = liveMatch.time || "Scheduled";
+        const roomId = liveMatch.roomId ? liveMatch.roomId : "Not Released Yet";
+        const roomPass = liveMatch.roomPass ? liveMatch.roomPass : "Not Released Yet";
+
+        return `
+            <div class="match-card">
+                <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
+                <div class="match-name">${title}</div>
+                <div class="match-time" style="margin-bottom:10px;">
+                    IGN: <strong>${j.ign}</strong> • FF UID: <strong>${j.uidGame}</strong>
+                </div>
+                <div class="match-meta" style="margin-bottom:0;">
+                    <div><div class="meta-k">Room ID</div><div class="meta-v">${roomId}</div></div>
+                    <div><div class="meta-k">Password</div><div class="meta-v">${roomPass}</div></div>
+                    <div><div class="meta-k">Match Time</div><div class="meta-v">${time}</div></div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function submitDepositRequest() {
+    if (!state.user) return;
+    const amt = Number(document.getElementById("depAmount").value);
+    const utr = document.getElementById("depUtr").value.trim();
+    if (!amt || amt <= 0 || !utr) {
+        showToast("Enter valid amount and UTR");
+        return;
+    }
+    const reqRef = db.ref("depositRequests").push();
+    await reqRef.set({
+        id: reqRef.key,
+        uid: state.user.uid,
+        name: state.user.displayName || "Player",
+        amount: amt,
+        utr,
+        status: "PENDING",
+        createdAt: Date.now()
+    });
+    document.getElementById("depAmount").value = "";
+    document.getElementById("depUtr").value = "";
+    closeSheet("depositSheet");
+    showToast("Deposit request sent to admin");
+}
+
+function logoutUser() {
+    auth.signOut().then(() => {
+        window.location.href = "index.html";
+    });
+}
+
+function startRealtimeListeners(user) {
+    db.ref(`users/${user.uid}`).on("value", snap => {
+        const uData = snap.val() || {};
+        state.wallet = Number(uData.wallet || 0);
+        state.playerIgn = uData.defaultIgn || "";
+        state.playerUid = uData.defaultUid || "";
+        document.getElementById("profIgn").textContent = state.playerIgn || "Not Set";
+        document.getElementById("profUid").textContent = state.playerUid || "Not Set";
+        syncWalletUI();
+    });
+
+    db.ref("settings/socialLinks").on("value", snap => {
+        const links = snap.val();
+        if (links) {
+            state.socialLinks = {
+                instagram: links.instagram || "https://instagram.com",
+                whatsapp: links.whatsapp || "https://whatsapp.com",
+                youtube: links.youtube || "https://youtube.com"
+            };
+            applySocialLinks();
+        }
+    });
+
+    db.ref("bookings").on("value", snap => {
+        state.bookingsByMatch = snap.val() || {};
+        renderHomeMatches();
+        renderAllTournaments();
+    });
+
+    db.ref("matches").on("value", snap => {
+        const val = snap.val() || {};
+        state.matches = Object.keys(val).map(key => ({ id: key, ...val[key] })).reverse();
+        renderHomeMatches();
+        renderAllTournaments();
+        renderJoined();
+    });
+
+    db.ref(`joinedMatches/${user.uid}`).on("value", snap => {
+        state.joinedMap = snap.val() || {};
+        renderHomeMatches();
+        renderAllTournaments();
+        renderJoined();
+    });
+}
+
+/* Banner Slider */
+(function initBannerSlider() {
+    const slider = document.getElementById('bannerSlider');
+    const track = document.getElementById('bannerTrack');
+    const dotsWrap = document.getElementById('bannerDots');
+    const timerFill = document.getElementById('bannerTimerFill');
+    if (!slider || !track) return;
+
+    const slides = Array.from(track.querySelectorAll('.banner-slide'));
+    const total = slides.length;
+    const SLIDE_DURATION = 5000;
+    let currentIndex = 0, autoTimer = null, progressTimer = null, progressStart = 0;
+
+    dotsWrap.innerHTML = '';
+    slides.forEach((_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
+        dot.addEventListener('click', () => { goToSlide(i); restartAuto(); });
+        dotsWrap.appendChild(dot);
+    });
+    const dots = Array.from(dotsWrap.querySelectorAll('.banner-dot'));
+
+    function updateTrackPosition() {
+        track.style.transform = `translateX(${-(currentIndex * slider.clientWidth)}px)`;
+    }
+
+    function updateDots() {
+        dots.forEach((d, i) => d.classList.toggle('active', i === currentIndex));
+    }
+
+    function goToSlide(index) {
+        currentIndex = (index + total) % total;
+        updateTrackPosition();
+        updateDots();
+        resetProgressBar();
+    }
+
+    function startAuto() {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(() => { goToSlide(currentIndex + 1); startAuto(); }, SLIDE_DURATION);
+    }
+
+    function restartAuto() {
+        clearTimeout(autoTimer);
+        startAuto();
+        resetProgressBar();
+    }
+
+    function resetProgressBar() {
+        if (!timerFill) return;
+        clearInterval(progressTimer);
+        progressStart = Date.now();
+        timerFill.style.width = '0%';
+        progressTimer = setInterval(() => {
+            const pct = Math.min(100, ((Date.now() - progressStart) / SLIDE_DURATION) * 100);
+            timerFill.style.width = pct + '%';
+            if (pct >= 100) clearInterval(progressTimer);
+        }, 50);
+    }
+
+    window.addEventListener('resize', updateTrackPosition);
+    updateTrackPosition();
+    updateDots();
+    startAuto();
+    resetProgressBar();
+})();
+
+renderAllCanvases();
+syncWalletUI();
