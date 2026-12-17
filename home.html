@@ -177,7 +177,7 @@ body {
     flex-shrink: 0;
 }
 
-/* ===== SLIDER BANNER ===== */
+/* Slider Banner */
 .banner-slider {
     position: relative;
     border-radius: 20px;
@@ -247,7 +247,6 @@ body {
     margin-top: 2px;
 }
 
-/* Slider dots */
 .banner-dots {
     position: absolute;
     bottom: 10px;
@@ -277,7 +276,6 @@ body {
     box-shadow: 0 0 10px #e879f9;
 }
 
-/* Progress timer bar */
 .banner-timer-bar {
     position: absolute;
     bottom: 0;
@@ -360,7 +358,7 @@ body {
     cursor: pointer;
 }
 
-/* Status Tabs (UPCOMING / LIVE / COMPLETED) */
+/* Status Tabs */
 .status-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -388,107 +386,6 @@ body {
     background: linear-gradient(135deg, #7e22ce, #a855f7);
     color: #fff;
     box-shadow: 0 6px 16px var(--glow);
-}
-
-/* Featured Tournament Card */
-.featured-card {
-    background: var(--card);
-    border: 1px solid rgba(216, 180, 254, 0.35);
-    border-radius: 22px;
-    overflow: hidden;
-    margin-bottom: 18px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 28px rgba(147, 51, 234, 0.22);
-}
-
-.featured-img-wrap {
-    position: relative;
-}
-
-.featured-img-wrap img {
-    display: block;
-    width: 100%;
-    height: 170px;
-    object-fit: cover;
-}
-
-.featured-body {
-    padding: 14px;
-}
-
-.feat-badge {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: var(--neon);
-    letter-spacing: 0.7px;
-    margin-bottom: 4px;
-}
-
-.feat-title {
-    font-size: 18px;
-    font-weight: 900;
-    letter-spacing: 0.4px;
-    margin-bottom: 8px;
-}
-
-.feat-slots-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 6px;
-}
-
-.feat-stats-box {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(9, 5, 18, 0.78);
-    border: 1px solid rgba(192, 132, 252, 0.16);
-    margin: 12px 0;
-}
-
-.feat-stat-lbl {
-    font-size: 10.5px;
-    color: var(--muted);
-    font-weight: 700;
-}
-
-.feat-stat-val {
-    font-size: 16px;
-    font-weight: 900;
-    color: #fff;
-    margin-top: 2px;
-}
-
-.feat-cta-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-}
-
-.feat-timer {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 2px;
-    font-weight: 700;
-}
-
-.rules-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 11px 13px;
-    border-radius: 14px;
-    background: rgba(168, 85, 247, 0.12);
-    border: 1px solid rgba(192, 132, 252, 0.22);
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 700;
 }
 
 /* Filter Chips */
@@ -657,12 +554,13 @@ body {
     transform: scale(0.96);
 }
 
-.join-btn.full {
+.join-btn.full,
+.join-btn.joined {
     background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--muted);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: var(--neon);
     box-shadow: none;
-    cursor: not-allowed;
+    cursor: default;
 }
 
 /* Winners Feed */
@@ -739,7 +637,7 @@ body {
 .sheet-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(4, 2, 10, 0.75);
+    background: rgba(4, 2, 10, 0.78);
     backdrop-filter: blur(6px);
     display: none;
     align-items: flex-end;
@@ -761,6 +659,28 @@ body {
     box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.75);
 }
 
+.sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.sheet-close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
 .sheet-title {
     font-size: 17px;
     font-weight: 800;
@@ -771,6 +691,75 @@ body {
     font-size: 12px;
     color: var(--muted);
     margin-bottom: 14px;
+}
+
+.option-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.option-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.option-title {
+    font-size: 14.5px;
+    font-weight: 800;
+}
+
+.option-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.option-arrow {
+    color: var(--neon);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.social-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.social-btn.insta {
+    background: linear-gradient(135deg, rgba(225, 48, 108, 0.28), rgba(131, 58, 180, 0.35));
+    border-color: rgba(244, 114, 182, 0.45);
+}
+
+.social-btn.wa {
+    background: linear-gradient(135deg, rgba(37, 211, 102, 0.25), rgba(18, 140, 126, 0.35));
+    border-color: rgba(52, 211, 153, 0.45);
+}
+
+.social-btn.yt {
+    background: linear-gradient(135deg, rgba(255, 0, 0, 0.28), rgba(153, 27, 27, 0.35));
+    border-color: rgba(248, 113, 113, 0.45);
 }
 
 .field {
@@ -785,7 +774,8 @@ body {
     margin-bottom: 5px;
 }
 
-.field input {
+.field input,
+.field select {
     width: 100%;
     padding: 12px 14px;
     border-radius: 12px;
@@ -796,7 +786,8 @@ body {
     outline: none;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
     border-color: var(--neon);
 }
 
@@ -899,10 +890,10 @@ body {
                 <canvas id="boltCanvas" width="36" height="36"></canvas>
                 <span>Turn on instant alerts for Room ID &amp; Password</span>
             </div>
-            <button type="button" onclick="showToast('Alerts ON (UI preview)')">TURN ON</button>
+            <button type="button" onclick="showToast('Alerts ON')">TURN ON</button>
         </div>
 
-        <!-- ===== AUTO + SWIPE SLIDER BANNER (image1.png ... image5.png) ===== -->
+        <!-- Banner Slider -->
         <div class="banner-slider" id="bannerSlider">
             <div class="banner-track" id="bannerTrack">
                 <div class="banner-slide">
@@ -952,10 +943,9 @@ body {
                 <div class="banner-timer-fill" id="bannerTimerFill"></div>
             </div>
         </div>
-        <!-- ===== END SLIDER ===== -->
 
         <div class="quick-grid">
-            <div class="quick-item" onclick="openAllTournaments()">
+            <div class="quick-item" onclick="openTournamentMenu()">
                 <canvas class="quick-ico-canvas" data-icon="trophy" width="56" height="56"></canvas>
                 <div class="quick-lbl">Tournaments</div>
             </div>
@@ -986,10 +976,10 @@ body {
         <div id="winnersList"></div>
     </section>
 
-    <!-- ALL TOURNAMENTS VIEW (View All Screen) -->
+    <!-- ALL TOURNAMENTS VIEW -->
     <section id="view-tournaments" class="view-panel">
         <div class="sec-head">
-            <h2 class="sec-title">All Tournaments (Demo)</h2>
+            <h2 class="sec-title">All Tournaments</h2>
             <button type="button" class="view-all-btn" onclick="switchView('home')">Back Home</button>
         </div>
 
@@ -997,49 +987,6 @@ body {
             <button type="button" class="status-tab active" data-status="UPCOMING" onclick="filterStatus('UPCOMING', this)">UPCOMING</button>
             <button type="button" class="status-tab" data-status="LIVE" onclick="filterStatus('LIVE', this)">LIVE</button>
             <button type="button" class="status-tab" data-status="COMPLETED" onclick="filterStatus('COMPLETED', this)">COMPLETED</button>
-        </div>
-
-        <div class="featured-card">
-            <div class="featured-img-wrap">
-                <img src="image1.png" alt="Featured Tournament">
-            </div>
-            <div class="featured-body">
-                <div class="feat-badge">FEATURED TOURNAMENT</div>
-                <div class="feat-title">FULL MAP SOLO RUSH</div>
-                <div class="feat-slots-row">
-                    <span>SOLO • BERMUDA</span>
-                    <span>5/48 TEAMS</span>
-                </div>
-                <div class="slot-bar"><div class="slot-fill" style="width:12%"></div></div>
-
-                <div class="feat-stats-box">
-                    <div>
-                        <div class="feat-stat-lbl">PRIZE POOL</div>
-                        <div class="feat-stat-val">₹1,200</div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div class="feat-stat-lbl">PRIZE / KILL</div>
-                        <div class="feat-stat-val">₹25</div>
-                    </div>
-                </div>
-
-                <div class="feat-cta-row">
-                    <div>
-                        <div class="entry-txt">ENTRY FEE: <strong>₹30</strong></div>
-                        <div class="feat-timer">STARTS IN • 02:15:40</div>
-                    </div>
-                    <button type="button" class="join-btn" onclick="openJoinSheet('t1')">JOIN NOW</button>
-                </div>
-
-                <div class="rules-bar" onclick="openRulesSheet()">
-                    <span>HOW TO PLAY &amp; RULES • Tap to view details</span>
-                    <span>&gt;</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="sec-head">
-            <h2 class="sec-title" id="allListTitle">UPCOMING TOURNAMENTS</h2>
         </div>
 
         <div class="chips-row" id="modeChips">
@@ -1054,7 +1001,7 @@ body {
         <div class="match-list" id="allMatchesList"></div>
     </section>
 
-    <!-- MY MATCHES VIEW -->
+    <!-- MY JOINED MATCHES VIEW (Private Room ID & Pass for Logged-In User Only) -->
     <section id="view-matches" class="view-panel">
         <div class="sec-head">
             <h2 class="sec-title">My Joined Matches</h2>
@@ -1066,11 +1013,11 @@ body {
     <!-- WALLET VIEW -->
     <section id="view-wallet" class="view-panel">
         <div class="info-card">
-            <div style="font-size:12px; color:var(--muted);">Available Wallet Balance (UI Preview)</div>
+            <div style="font-size:12px; color:var(--muted);">Available Wallet Balance</div>
             <div class="bal-big">₹<span id="walletBigVal">0</span></div>
             <div class="row-2">
                 <button type="button" class="btn-pri" onclick="openDepositSheet()">+ Add Money</button>
-                <button type="button" class="btn-sec" onclick="showToast('Withdraw flow ready for backend step')">Withdraw</button>
+                <button type="button" class="btn-sec" onclick="showToast('Withdraw request coming soon')">Withdraw</button>
             </div>
         </div>
 
@@ -1083,19 +1030,85 @@ body {
     <!-- PROFILE VIEW -->
     <section id="view-profile" class="view-panel">
         <div class="info-card">
-            <div style="font-size:17px; font-weight:800;">Google Player (UI Mode)</div>
-            <div style="font-size:12.5px; color:var(--muted); margin-top:4px;">Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong></div>
-            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="showToast('Google Auth & Profile sync will be connected next')">Edit Player Details</button>
+            <div style="font-size:17px; font-weight:800;" id="profName">Player</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="profEmail"></div>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:8px;">
+                Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong>
+            </div>
+            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="logoutUser()">Sign Out</button>
         </div>
     </section>
+</div>
+
+<!-- TOURNAMENT OPTIONS SHEET -->
+<div class="sheet-backdrop" id="tournamentMenuSheet" onclick="backdropClose(event, 'tournamentMenuSheet')">
+    <div class="sheet">
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title">Tournaments</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Select an option below</div>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeSheet('tournamentMenuSheet')" aria-label="Close">×</button>
+        </div>
+
+        <div class="option-stack">
+            <button type="button" class="option-card" onclick="goToTournamentMatches()">
+                <div>
+                    <div class="option-title">Tournament Matches</div>
+                    <div class="option-sub">View all available upcoming &amp; live matches</div>
+                </div>
+                <span class="option-arrow">&gt;</span>
+            </button>
+
+            <button type="button" class="option-card" onclick="openTournamentInfoSheet()">
+                <div>
+                    <div class="option-title">Tournament Information</div>
+                    <div class="option-sub">Join our Instagram, WhatsApp &amp; YouTube</div>
+                </div>
+                <span class="option-arrow">&gt;</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- TOURNAMENT INFORMATION SHEET (Live Updated From Admin) -->
+<div class="sheet-backdrop" id="tournamentInfoSheet" onclick="backdropClose(event, 'tournamentInfoSheet')">
+    <div class="sheet">
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title">Tournament Information</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Official channels updated by Admin</div>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeSheet('tournamentInfoSheet')" aria-label="Close">×</button>
+        </div>
+
+        <div class="option-stack">
+            <a id="linkInstagram" class="social-btn insta" href="https://instagram.com" target="_blank" rel="noopener noreferrer">
+                <span>Instagram</span>
+                <span>Open &gt;</span>
+            </a>
+            <a id="linkWhatsApp" class="social-btn wa" href="https://whatsapp.com" target="_blank" rel="noopener noreferrer">
+                <span>WhatsApp</span>
+                <span>Open &gt;</span>
+            </a>
+            <a id="linkYouTube" class="social-btn yt" href="https://youtube.com" target="_blank" rel="noopener noreferrer">
+                <span>YouTube</span>
+                <span>Open &gt;</span>
+            </a>
+        </div>
+    </div>
 </div>
 
 <!-- JOIN MATCH BOTTOM SHEET -->
 <div class="sheet-backdrop" id="joinSheet" onclick="backdropClose(event, 'joinSheet')">
     <div class="sheet">
         <div class="sheet-title" id="sheetMatchTitle">Join Tournament</div>
-        <div class="sheet-sub" id="sheetMatchSub">Enter your Free Fire In-Game Name and UID</div>
+        <div class="sheet-sub" id="sheetMatchSub">Select seat/slot and enter In-Game Name &amp; UID</div>
 
+        <div class="field">
+            <label for="seatSelect">Select Seat / Slot</label>
+            <select id="seatSelect"></select>
+        </div>
         <div class="field">
             <label for="ignInput">In-Game Name (IGN)</label>
             <input type="text" id="ignInput" placeholder="e.g. CuteDangerYT">
@@ -1107,30 +1120,16 @@ body {
 
         <div class="row-2" style="margin-top:14px;">
             <button type="button" class="btn-sec" onclick="closeSheet('joinSheet')">Cancel</button>
-            <button type="button" class="btn-pri" onclick="confirmJoinMatch()">Confirm Slot</button>
+            <button type="button" class="btn-pri" id="confirmJoinBtn" onclick="confirmJoinMatch()">Confirm Slot</button>
         </div>
     </div>
 </div>
 
-<!-- RULES BOTTOM SHEET -->
-<div class="sheet-backdrop" id="rulesSheet" onclick="backdropClose(event, 'rulesSheet')">
-    <div class="sheet">
-        <div class="sheet-title">Tournament Rules &amp; Fair Play</div>
-        <div class="sheet-sub">Demo match guidelines</div>
-        <div style="font-size:12.5px; line-height:1.6; color:var(--muted); margin-bottom:14px;">
-            1. Room ID &amp; Password will appear 10-15 minutes before match start.<br>
-            2. Join with the exact In-Game Name and UID submitted during registration.<br>
-            3. Emulators, panels, or unfair hacks lead to immediate disqualification.
-        </div>
-        <button type="button" class="btn-pri" style="width:100%;" onclick="closeSheet('rulesSheet')">Got It</button>
-    </div>
-</div>
-
-<!-- DEPOSIT PREVIEW SHEET -->
+<!-- DEPOSIT SHEET -->
 <div class="sheet-backdrop" id="depositSheet" onclick="backdropClose(event, 'depositSheet')">
     <div class="sheet">
         <div class="sheet-title">Add Money to Wallet</div>
-        <div class="sheet-sub">UI preview: enter amount &amp; UTR (connect gateway/admin verification in backend step)</div>
+        <div class="sheet-sub">Submit deposit request for admin verification</div>
 
         <div class="field">
             <label for="depAmount">Amount (₹)</label>
@@ -1143,7 +1142,7 @@ body {
 
         <div class="row-2" style="margin-top:14px;">
             <button type="button" class="btn-sec" onclick="closeSheet('depositSheet')">Close</button>
-            <button type="button" class="btn-pri" onclick="submitDemoDeposit()">Submit Request</button>
+            <button type="button" class="btn-pri" onclick="submitDepositRequest()">Submit Request</button>
         </div>
     </div>
 </div>
@@ -1172,37 +1171,89 @@ body {
 
 <div class="toast" id="toastBox"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
 <script>
-/* CANVAS LOGO & ICON RENDERER (Zero Emojis) */
+const firebaseConfig = {
+    apiKey: "AIzaSyDPIjZjIyUdQBUEni3eaaAa3TWTAit_8y4",
+    authDomain: "freefire-tournament-45058.firebaseapp.com",
+    databaseURL: "https://freefire-tournament-45058-default-rtdb.firebaseio.com",
+    projectId: "freefire-tournament-45058",
+    storageBucket: "freefire-tournament-45058.firebasestorage.app",
+    messagingSenderId: "786635453008",
+    appId: "1:786635453008:web:88ee24e0b02bf846619755",
+    measurementId: "G-X961KLFG3C"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const state = {
+    user: null,
+    wallet: 0,
+    activeStatus: "UPCOMING",
+    activeMode: "ALL",
+    selectedMatchId: null,
+    playerIgn: "",
+    playerUid: "",
+    matches: [],
+    joinedMap: {},
+    bookingsByMatch: {},
+    socialLinks: {
+        instagram: "https://instagram.com",
+        whatsapp: "https://whatsapp.com",
+        youtube: "https://youtube.com"
+    }
+};
+
+function showToast(msg) {
+    const t = document.getElementById("toastBox");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function applySocialLinks() {
+    const ig = document.getElementById("linkInstagram");
+    const wa = document.getElementById("linkWhatsApp");
+    const yt = document.getElementById("linkYouTube");
+    if (ig) ig.href = state.socialLinks.instagram || "https://instagram.com";
+    if (wa) wa.href = state.socialLinks.whatsapp || "https://whatsapp.com";
+    if (yt) yt.href = state.socialLinks.youtube || "https://youtube.com";
+}
+
+function openTournamentMenu() {
+    document.getElementById("tournamentMenuSheet").classList.add("open");
+}
+
+function goToTournamentMatches() {
+    closeSheet("tournamentMenuSheet");
+    openAllTournaments();
+}
+
+function openTournamentInfoSheet() {
+    closeSheet("tournamentMenuSheet");
+    applySocialLinks();
+    document.getElementById("tournamentInfoSheet").classList.add("open");
+}
+
 function drawBrandLogo(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, "#7e22ce");
     grad.addColorStop(0.55, "#a855f7");
     grad.addColorStop(1, "#e879f9");
-
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.roundRect(4, 4, w - 8, h - 8, 22);
     ctx.fill();
-
-    ctx.strokeStyle = "rgba(255,255,255,0.45)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.5, h * 0.18);
-    ctx.lineTo(w * 0.78, h * 0.34);
-    ctx.lineTo(w * 0.78, h * 0.66);
-    ctx.lineTo(w * 0.5, h * 0.84);
-    ctx.lineTo(w * 0.22, h * 0.66);
-    ctx.lineTo(w * 0.22, h * 0.34);
-    ctx.closePath();
-    ctx.stroke();
-
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 28px Inter, Segoe UI, sans-serif";
     ctx.textAlign = "center";
@@ -1213,10 +1264,8 @@ function drawBrandLogo(canvas) {
 function drawBoltIcon(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-
     ctx.fillStyle = "#e879f9";
     ctx.beginPath();
     ctx.moveTo(w * 0.58, h * 0.08);
@@ -1232,16 +1281,11 @@ function drawBoltIcon(canvas) {
 function drawBellIcon(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-
     ctx.strokeStyle = "#e9d5ff";
     ctx.fillStyle = "rgba(192, 132, 252, 0.25)";
     ctx.lineWidth = 2.6;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
     ctx.beginPath();
     ctx.arc(w * 0.5, h * 0.44, w * 0.24, Math.PI, 0);
     ctx.lineTo(w * 0.78, h * 0.70);
@@ -1249,29 +1293,18 @@ function drawBellIcon(canvas) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(w * 0.5, h * 0.79, w * 0.065, 0, Math.PI * 2);
-    ctx.fillStyle = "#e879f9";
-    ctx.fill();
 }
 
 function drawGlyph(canvas, type, active = false) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
+    const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-
-    const strokeCol = active ? "#ffffff" : "#d8b4fe";
-    const fillCol = active ? "rgba(255, 255, 255, 0.22)" : "rgba(168, 85, 247, 0.22)";
-
-    ctx.strokeStyle = strokeCol;
-    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = active ? "#ffffff" : "#d8b4fe";
+    ctx.fillStyle = active ? "rgba(255,255,255,0.22)" : "rgba(168,85,247,0.22)";
     ctx.lineWidth = Math.max(2.2, w * 0.065);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-
     if (type === "home") {
         ctx.beginPath();
         ctx.moveTo(w * 0.5, h * 0.18);
@@ -1282,48 +1315,23 @@ function drawGlyph(canvas, type, active = false) {
         ctx.lineTo(w * 0.26, h * 0.46);
         ctx.lineTo(w * 0.16, h * 0.46);
         ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
     } else if (type === "trophy") {
         ctx.beginPath();
         ctx.roundRect(w * 0.28, h * 0.2, w * 0.44, h * 0.38, [4, 4, 14, 14]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5, h * 0.58);
-        ctx.lineTo(w * 0.5, h * 0.74);
-        ctx.moveTo(w * 0.32, h * 0.78);
-        ctx.lineTo(w * 0.68, h * 0.78);
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
     } else if (type === "pad") {
         ctx.beginPath();
         ctx.roundRect(w * 0.16, h * 0.32, w * 0.68, h * 0.38, 12);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(w * 0.32, h * 0.45);
-        ctx.lineTo(w * 0.32, h * 0.57);
-        ctx.moveTo(w * 0.26, h * 0.51);
-        ctx.lineTo(w * 0.38, h * 0.51);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(w * 0.64, h * 0.47, w * 0.04, 0, Math.PI * 2);
-        ctx.arc(w * 0.72, h * 0.55, w * 0.04, 0, Math.PI * 2);
-        ctx.fillStyle = strokeCol;
-        ctx.fill();
+        ctx.fill(); ctx.stroke();
     } else if (type === "wallet") {
         ctx.beginPath();
         ctx.roundRect(w * 0.16, h * 0.26, w * 0.68, h * 0.48, 8);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.roundRect(w * 0.56, h * 0.42, w * 0.28, h * 0.16, 4);
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
     } else if (type === "user") {
         ctx.beginPath();
         ctx.arc(w * 0.5, h * 0.34, w * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
         ctx.beginPath();
         ctx.arc(w * 0.5, h * 0.84, w * 0.28, Math.PI, 0);
         ctx.stroke();
@@ -1334,51 +1342,11 @@ function renderAllCanvases() {
     drawBrandLogo(document.getElementById("brandCanvas"));
     drawBellIcon(document.getElementById("bellCanvas"));
     drawBoltIcon(document.getElementById("boltCanvas"));
-
-    document.querySelectorAll(".quick-ico-canvas").forEach(c => {
-        drawGlyph(c, c.dataset.icon, false);
-    });
-
+    document.querySelectorAll(".quick-ico-canvas").forEach(c => drawGlyph(c, c.dataset.icon, false));
     document.querySelectorAll(".nav-btn").forEach(btn => {
-        const isActive = btn.classList.contains("active");
         const c = btn.querySelector(".nav-ico-canvas");
-        if (c) drawGlyph(c, c.dataset.icon, isActive);
+        if (c) drawGlyph(c, c.dataset.icon, btn.classList.contains("active"));
     });
-}
-
-/* DEMO TOURNAMENT DATA */
-const state = {
-    wallet: 0,
-    activeStatus: "UPCOMING",
-    activeMode: "ALL",
-    selectedMatchId: null,
-    playerIgn: "",
-    playerUid: "",
-    matches: [
-        { id: "t1", status: "UPCOMING", mode: "SOLO", title: "FULL MAP SOLO RUSH", time: "Today • 06:00 PM", map: "Bermuda", entry: 30, prize: 1200, filled: 5, total: 48, roomId: "9041122", roomPass: "7788" },
-        { id: "m1", status: "UPCOMING", mode: "SOLO", title: "CS 1V1 PAID #13", time: "Today • 07:30 PM", map: "Iron Cage", entry: 10, prize: 18, filled: 1, total: 2, roomId: "8492014", roomPass: "9988" },
-        { id: "m2", status: "UPCOMING", mode: "DUO", title: "Purple Clash Duo Scrim #22", time: "Today • 08:45 PM", map: "Purgatory", entry: 20, prize: 350, filled: 14, total: 24, roomId: "6620193", roomPass: "5544" },
-        { id: "m3", status: "UPCOMING", mode: "SQUAD", title: "Cute Danger Squad Cup #09", time: "Tomorrow • 08:00 PM", map: "Alpine", entry: 40, prize: 800, filled: 12, total: 12, roomId: "—", roomPass: "—" },
-        { id: "m4", status: "UPCOMING", mode: "SOLO", title: "Free Practice Rush #04", time: "Tomorrow • 04:00 PM", map: "Bermuda", entry: 0, prize: 100, filled: 22, total: 48, roomId: "3391024", roomPass: "1122" },
-        { id: "m5", status: "LIVE", mode: "SQUAD", title: "Neon Night Live Scrim #08", time: "Live Now", map: "Kalahari", entry: 25, prize: 500, filled: 12, total: 12, roomId: "7719204", roomPass: "8811" },
-        { id: "m6", status: "COMPLETED", mode: "SOLO", title: "Morning Solo Rush #19", time: "Completed", map: "Bermuda", entry: 15, prize: 240, filled: 48, total: 48, roomId: "Ended", roomPass: "Ended" }
-    ],
-    joined: [],
-    tx: [
-        { title: "Welcome UI Preview", time: "Just now", amt: "+₹0" }
-    ],
-    winners: [
-        { name: "ShadowQueen", match: "CS 1V1 #12", amt: "+₹18" },
-        { name: "NeonViper", match: "Morning Solo #19", amt: "+₹140" }
-    ]
-};
-
-function showToast(msg) {
-    const t = document.getElementById("toastBox");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
 function syncWalletUI() {
@@ -1390,16 +1358,10 @@ function switchView(viewName) {
     document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
     const target = document.getElementById("view-" + viewName);
     if (target) target.classList.add("active");
-
-    document.querySelectorAll(".nav-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.view === viewName);
-    });
-
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
     renderAllCanvases();
-
     if (viewName === "tournaments") renderAllTournaments();
     if (viewName === "matches") renderJoined();
-    if (viewName === "wallet") renderWallet();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1411,7 +1373,6 @@ function filterStatus(status, btn) {
     state.activeStatus = status;
     document.querySelectorAll("#statusTabs .status-tab").forEach(t => t.classList.remove("active"));
     if (btn) btn.classList.add("active");
-    document.getElementById("allListTitle").textContent = `${status} TOURNAMENTS`;
     renderAllTournaments();
 }
 
@@ -1422,17 +1383,34 @@ function filterMode(mode, btn) {
     renderAllTournaments();
 }
 
+function getBookedSeatsSet(matchId) {
+    const bookings = state.bookingsByMatch[matchId] || {};
+    const set = new Set();
+    Object.values(bookings).forEach(b => {
+        if (b && b.seat) set.add(Number(b.seat));
+    });
+    return set;
+}
+
 function buildMatchCardHTML(m) {
-    const isFull = m.filled >= m.total;
+    const bookedSeats = getBookedSeatsSet(m.id);
+    const filledCount = Math.max(Number(m.filled || 0), bookedSeats.size);
+    const totalCount = Number(m.total || 2);
+    const alreadyJoined = Boolean(state.joinedMap[m.id]);
+    const isFull = filledCount >= totalCount;
     const isClosed = m.status === "COMPLETED";
-    const pct = Math.min(100, Math.round((m.filled / m.total) * 100));
-    const entryLabel = m.entry === 0 ? "FREE" : `₹${m.entry}`;
+    const pct = Math.min(100, Math.round((filledCount / Math.max(1, totalCount)) * 100));
+    const entryLabel = Number(m.entry) === 0 ? "FREE" : `₹${m.entry}`;
 
     let btnText = "JOIN NOW";
     let disabledAttr = "";
     let extraClass = "";
 
-    if (isClosed) {
+    if (alreadyJoined) {
+        btnText = "JOINED";
+        disabledAttr = "disabled";
+        extraClass = "joined";
+    } else if (isClosed) {
         btnText = "COMPLETED";
         disabledAttr = "disabled";
         extraClass = "full";
@@ -1446,19 +1424,19 @@ function buildMatchCardHTML(m) {
         <article class="match-card">
             <div class="match-top">
                 <div>
-                    <span class="mode-pill">${m.mode} • ${m.status}</span>
+                    <span class="mode-pill">${m.mode || "SOLO"} • ${m.status || "UPCOMING"}</span>
                     <div class="match-name">${m.title}</div>
-                    <div class="match-time">${m.time}</div>
+                    <div class="match-time">${m.time || "Scheduled"}</div>
                 </div>
                 <div class="prize-box">
                     <div class="prize-lbl">Prize Pool</div>
-                    <div class="prize-val">₹${m.prize}</div>
+                    <div class="prize-val">₹${m.prize || 0}</div>
                 </div>
             </div>
             <div class="match-meta">
-                <div><div class="meta-k">Map</div><div class="meta-v">${m.map}</div></div>
-                <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode}</div></div>
-                <div><div class="meta-k">Slots</div><div class="meta-v">${m.filled}/${m.total}</div></div>
+                <div><div class="meta-k">Map</div><div class="meta-v">${m.map || "Bermuda"}</div></div>
+                <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode || "SOLO"}</div></div>
+                <div><div class="meta-k">Slots</div><div class="meta-v">${filledCount}/${totalCount}</div></div>
             </div>
             <div class="slot-bar"><div class="slot-fill" style="width:${pct}%"></div></div>
             <div class="match-foot">
@@ -1473,59 +1451,56 @@ function buildMatchCardHTML(m) {
 
 function renderHomeMatches() {
     const box = document.getElementById("homeMatchList");
-    const previewItems = state.matches.filter(m => m.status !== "COMPLETED").slice(0, 2);
-    box.innerHTML = previewItems.map(buildMatchCardHTML).join("");
+    const openMatches = state.matches.filter(m => m.status !== "COMPLETED");
+    if (!openMatches.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No live or upcoming matches right now.</div>`;
+        return;
+    }
+    box.innerHTML = openMatches.slice(0, 3).map(buildMatchCardHTML).join("");
 }
 
 function renderAllTournaments() {
     const box = document.getElementById("allMatchesList");
     const list = state.matches.filter(m => {
-        const statusOk = m.status === state.activeStatus;
-        if (!statusOk) return false;
+        if ((m.status || "UPCOMING") !== state.activeStatus) return false;
         if (state.activeMode === "ALL") return true;
-        if (state.activeMode === "FREE") return m.entry === 0;
-        if (state.activeMode === "PAID") return m.entry > 0;
-        return m.mode === state.activeMode;
+        if (state.activeMode === "FREE") return Number(m.entry) === 0;
+        if (state.activeMode === "PAID") return Number(m.entry) > 0;
+        return (m.mode || "").toUpperCase() === state.activeMode;
     });
 
     if (!list.length) {
-        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No demo matches in this filter yet.</div>`;
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No matches found in this filter.</div>`;
         return;
     }
-
     box.innerHTML = list.map(buildMatchCardHTML).join("");
 }
 
-function renderWinners() {
-    const box = document.getElementById("winnersList");
-    box.innerHTML = state.winners.map(w => `
-        <div class="winner-card">
-            <div>
-                <strong>${w.name}</strong>
-                <div style="font-size:11px; color:var(--muted);">${w.match}</div>
-            </div>
-            <div class="winner-amt">${w.amt}</div>
-        </div>
-    `).join("");
+function populateSeatDropdown(match) {
+    const select = document.getElementById("seatSelect");
+    const total = Number(match.total || 2);
+    const taken = getBookedSeatsSet(match.id);
+    const options = [];
+    for (let seat = 1; seat <= total; seat++) {
+        if (!taken.has(seat)) {
+            options.push(`<option value="${seat}">Seat #${seat}</option>`);
+        }
+    }
+    select.innerHTML = options.join("");
 }
 
 function openJoinSheet(matchId) {
+    if (!state.user) return;
     const m = state.matches.find(x => x.id === matchId);
-    if (!m || m.filled >= m.total || m.status === "COMPLETED") return;
+    if (!m || state.joinedMap[m.id] || m.status === "COMPLETED") return;
+
     state.selectedMatchId = matchId;
     document.getElementById("sheetMatchTitle").textContent = m.title;
-    document.getElementById("sheetMatchSub").textContent = `${m.mode} • Entry ${m.entry === 0 ? "FREE" : "₹" + m.entry} • Prize ₹${m.prize}`;
+    document.getElementById("sheetMatchSub").textContent = `${m.mode} • Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry} • Prize ₹${m.prize}`;
+    populateSeatDropdown(m);
     document.getElementById("ignInput").value = state.playerIgn;
     document.getElementById("uidInput").value = state.playerUid;
     document.getElementById("joinSheet").classList.add("open");
-}
-
-function openRulesSheet() {
-    document.getElementById("rulesSheet").classList.add("open");
-}
-
-function openDepositSheet() {
-    document.getElementById("depositSheet").classList.add("open");
 }
 
 function closeSheet(id) {
@@ -1536,122 +1511,194 @@ function backdropClose(e, id) {
     if (e.target.id === id) closeSheet(id);
 }
 
-function confirmJoinMatch() {
+async function confirmJoinMatch() {
+    if (!state.user) return;
+    const seat = Number(document.getElementById("seatSelect").value);
     const ign = document.getElementById("ignInput").value.trim();
     const uid = document.getElementById("uidInput").value.trim();
-    if (!ign || !uid) {
-        showToast("Please enter both In-Game Name and UID");
+
+    if (!seat || !ign || !uid) {
+        showToast("Please select a seat and enter IGN & UID");
         return;
     }
+
     const m = state.matches.find(x => x.id === state.selectedMatchId);
     if (!m) return;
 
-    state.playerIgn = ign;
-    state.playerUid = uid;
-    document.getElementById("profIgn").textContent = ign;
-    document.getElementById("profUid").textContent = uid;
+    const btn = document.getElementById("confirmJoinBtn");
+    btn.disabled = true;
 
-    if (m.filled < m.total) m.filled += 1;
-    state.joined.unshift({ ...m, ign, uid });
-    closeSheet("joinSheet");
-    renderHomeMatches();
-    renderAllTournaments();
-    showToast(`Joined ${m.title} as ${ign}`);
+    try {
+        const bookingData = {
+            uid: state.user.uid,
+            email: state.user.email || "",
+            matchId: m.id,
+            seat,
+            ign,
+            uidGame: uid,
+            joinedAt: Date.now()
+        };
+
+        await db.ref(`bookings/${m.id}/${state.user.uid}`).set(bookingData);
+        await db.ref(`joinedMatches/${state.user.uid}/${m.id}`).set(bookingData);
+        await db.ref(`users/${state.user.uid}`).update({
+            defaultIgn: ign,
+            defaultUid: uid
+        });
+
+        await db.ref(`matches/${m.id}/filled`).transaction(curr => {
+            const bookedCount = Object.keys(state.bookingsByMatch[m.id] || {}).length;
+            return Math.max(Number(curr || 0), bookedCount);
+        });
+
+        closeSheet("joinSheet");
+        showToast(`Seat #${seat} booked for ${m.title}`);
+        switchView("matches");
+    } catch (err) {
+        showToast("Booking failed: " + (err.message || err));
+    } finally {
+        btn.disabled = false;
+    }
 }
 
-function submitDemoDeposit() {
+/* Sirf jis user ne seat book ki hai uski ID mein Room ID & Password dikhega */
+function renderJoined() {
+    const box = document.getElementById("joinedMatchesContainer");
+    const myJoinedEntries = Object.values(state.joinedMap || {});
+
+    if (!myJoinedEntries.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Aapne abhi kisi match ki seat book nahi ki hai. Seat book karne ke baad Room ID &amp; Password yahan dikhega.</div>`;
+        return;
+    }
+
+    const matchById = {};
+    state.matches.forEach(m => { matchById[m.id] = m; });
+
+    box.innerHTML = myJoinedEntries.map(j => {
+        const liveMatch = matchById[j.matchId] || {};
+        const title = liveMatch.title || j.matchId;
+        const mode = liveMatch.mode || "SOLO";
+        const time = liveMatch.time || "Scheduled";
+        const roomId = liveMatch.roomId ? liveMatch.roomId : "Not Released Yet";
+        const roomPass = liveMatch.roomPass ? liveMatch.roomPass : "Not Released Yet";
+
+        return `
+            <div class="match-card">
+                <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
+                <div class="match-name">${title}</div>
+                <div class="match-time" style="margin-bottom:10px;">
+                    IGN: <strong>${j.ign}</strong> • FF UID: <strong>${j.uidGame}</strong>
+                </div>
+                <div class="match-meta" style="margin-bottom:0;">
+                    <div><div class="meta-k">Room ID</div><div class="meta-v">${roomId}</div></div>
+                    <div><div class="meta-k">Password</div><div class="meta-v">${roomPass}</div></div>
+                    <div><div class="meta-k">Match Time</div><div class="meta-v">${time}</div></div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function submitDepositRequest() {
+    if (!state.user) return;
     const amt = Number(document.getElementById("depAmount").value);
     const utr = document.getElementById("depUtr").value.trim();
     if (!amt || amt <= 0 || !utr) {
-        showToast("Enter valid amount and UTR number");
+        showToast("Enter valid amount and UTR");
         return;
     }
-    state.tx.unshift({
-        title: `Deposit Request (UTR: ${utr})`,
-        time: "Pending Admin Verify (UI)",
-        amt: `+₹${amt}`
+    const reqRef = db.ref("depositRequests").push();
+    await reqRef.set({
+        id: reqRef.key,
+        uid: state.user.uid,
+        name: state.user.displayName || "Player",
+        amount: amt,
+        utr,
+        status: "PENDING",
+        createdAt: Date.now()
     });
+    document.getElementById("depAmount").value = "";
+    document.getElementById("depUtr").value = "";
     closeSheet("depositSheet");
-    renderWallet();
-    showToast("Deposit request recorded in UI preview");
+    showToast("Deposit request sent to admin");
 }
 
-function renderJoined() {
-    const box = document.getElementById("joinedMatchesContainer");
-    if (!state.joined.length) {
-        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No joined matches yet. Tap <strong>JOIN NOW</strong> on any match to test.</div>`;
-        return;
-    }
-    box.innerHTML = state.joined.map(j => `
-        <div class="match-card">
-            <span class="mode-pill">${j.mode}</span>
-            <div class="match-name">${j.title}</div>
-            <div class="match-time" style="margin-bottom:10px;">IGN: <strong>${j.ign}</strong> • UID: <strong>${j.uid}</strong></div>
-            <div class="match-meta" style="margin-bottom:0;">
-                <div><div class="meta-k">Room ID</div><div class="meta-v">${j.roomId}</div></div>
-                <div><div class="meta-k">Password</div><div class="meta-v">${j.roomPass}</div></div>
-                <div><div class="meta-k">Time</div><div class="meta-v">${j.time.split("•")[1] || j.time}</div></div>
-            </div>
-        </div>
-    `).join("");
+function logoutUser() {
+    auth.signOut().then(() => {
+        window.location.href = "index.html";
+    });
 }
 
-function renderWallet() {
-    const box = document.getElementById("txList");
-    box.innerHTML = state.tx.map(item => `
-        <div class="winner-card">
-            <div>
-                <strong>${item.title}</strong>
-                <div style="font-size:11px; color:var(--muted);">${item.time}</div>
-            </div>
-            <div class="winner-amt">${item.amt}</div>
-        </div>
-    `).join("");
+function startRealtimeListeners(user) {
+    db.ref(`users/${user.uid}`).on("value", snap => {
+        const uData = snap.val() || {};
+        state.wallet = Number(uData.wallet || 0);
+        state.playerIgn = uData.defaultIgn || "";
+        state.playerUid = uData.defaultUid || "";
+        document.getElementById("profIgn").textContent = state.playerIgn || "Not Set";
+        document.getElementById("profUid").textContent = state.playerUid || "Not Set";
+        syncWalletUI();
+    });
+
+    db.ref("settings/socialLinks").on("value", snap => {
+        const links = snap.val();
+        if (links) {
+            state.socialLinks = {
+                instagram: links.instagram || "https://instagram.com",
+                whatsapp: links.whatsapp || "https://whatsapp.com",
+                youtube: links.youtube || "https://youtube.com"
+            };
+            applySocialLinks();
+        }
+    });
+
+    db.ref("bookings").on("value", snap => {
+        state.bookingsByMatch = snap.val() || {};
+        renderHomeMatches();
+        renderAllTournaments();
+    });
+
+    db.ref("matches").on("value", snap => {
+        const val = snap.val() || {};
+        state.matches = Object.keys(val).map(key => ({ id: key, ...val[key] })).reverse();
+        renderHomeMatches();
+        renderAllTournaments();
+        renderJoined();
+    });
+
+    db.ref(`joinedMatches/${user.uid}`).on("value", snap => {
+        state.joinedMap = snap.val() || {};
+        renderHomeMatches();
+        renderAllTournaments();
+        renderJoined();
+    });
 }
 
-/* ============================================================
-   BANNER SLIDER (AUTO + TOUCH SWIPE, 5s TIMER)
-   ============================================================ */
+/* Banner Slider */
 (function initBannerSlider() {
     const slider = document.getElementById('bannerSlider');
     const track = document.getElementById('bannerTrack');
     const dotsWrap = document.getElementById('bannerDots');
     const timerFill = document.getElementById('bannerTimerFill');
-
     if (!slider || !track) return;
 
     const slides = Array.from(track.querySelectorAll('.banner-slide'));
     const total = slides.length;
-    const SLIDE_DURATION = 5000; // 5 seconds per poster
+    const SLIDE_DURATION = 5000;
+    let currentIndex = 0, autoTimer = null, progressTimer = null, progressStart = 0;
 
-    let currentIndex = 0;
-    let autoTimer = null;
-    let progressTimer = null;
-    let progressStart = 0;
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragDeltaX = 0;
-    let isPaused = false;
-
-    /* Create dots */
     dotsWrap.innerHTML = '';
     slides.forEach((_, i) => {
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = 'banner-dot' + (i === 0 ? ' active' : '');
-        dot.setAttribute('aria-label', 'Go to banner ' + (i + 1));
-        dot.addEventListener('click', () => {
-            goToSlide(i);
-            restartAuto();
-        });
+        dot.addEventListener('click', () => { goToSlide(i); restartAuto(); });
         dotsWrap.appendChild(dot);
     });
     const dots = Array.from(dotsWrap.querySelectorAll('.banner-dot'));
 
-    function updateTrackPosition(offsetX = 0) {
-        const width = slider.clientWidth;
-        track.style.transition = isDragging ? 'none' : 'transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1)';
-        track.style.transform = `translateX(${-(currentIndex * width) + offsetX}px)`;
+    function updateTrackPosition() {
+        track.style.transform = `translateX(${-(currentIndex * slider.clientWidth)}px)`;
     }
 
     function updateDots() {
@@ -1660,142 +1707,54 @@ function renderWallet() {
 
     function goToSlide(index) {
         currentIndex = (index + total) % total;
-        updateTrackPosition(0);
+        updateTrackPosition();
         updateDots();
         resetProgressBar();
     }
 
-    function nextSlide() {
-        goToSlide(currentIndex + 1);
-    }
-
-    /* Auto timer */
     function startAuto() {
         clearTimeout(autoTimer);
-        autoTimer = setTimeout(() => {
-            nextSlide();
-            startAuto();
-        }, SLIDE_DURATION);
+        autoTimer = setTimeout(() => { goToSlide(currentIndex + 1); startAuto(); }, SLIDE_DURATION);
     }
 
     function restartAuto() {
-        if (isPaused) return;
         clearTimeout(autoTimer);
         startAuto();
         resetProgressBar();
     }
 
-    /* Progress bar animation */
     function resetProgressBar() {
         if (!timerFill) return;
         clearInterval(progressTimer);
         progressStart = Date.now();
         timerFill.style.width = '0%';
         progressTimer = setInterval(() => {
-            if (isPaused) {
-                progressStart = Date.now() - (Date.now() - progressStart); // keep same
-                return;
-            }
-            const elapsed = Date.now() - progressStart;
-            const pct = Math.min(100, (elapsed / SLIDE_DURATION) * 100);
+            const pct = Math.min(100, ((Date.now() - progressStart) / SLIDE_DURATION) * 100);
             timerFill.style.width = pct + '%';
-            if (pct >= 100) {
-                clearInterval(progressTimer);
-            }
+            if (pct >= 100) clearInterval(progressTimer);
         }, 50);
     }
 
-    /* Pause/resume when page not visible */
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-            isPaused = true;
-            clearTimeout(autoTimer);
-        } else {
-            isPaused = false;
-            restartAuto();
-        }
-    });
-
-    /* ===== Touch / Pointer Swipe ===== */
-    function getClientX(e) {
-        if (e.touches && e.touches.length) return e.touches[0].clientX;
-        if (e.changedTouches && e.changedTouches.length) return e.changedTouches[0].clientX;
-        return e.clientX;
-    }
-
-    function onDragStart(e) {
-        if (e.type === 'mousedown' && e.button !== 0) return;
-        isDragging = true;
-        dragStartX = getClientX(e);
-        dragDeltaX = 0;
-        clearTimeout(autoTimer);
-        updateTrackPosition(0);
-    }
-
-    function onDragMove(e) {
-        if (!isDragging) return;
-        dragDeltaX = getClientX(e) - dragStartX;
-        const width = slider.clientWidth;
-        // Slight resistance at edges
-        if ((currentIndex === 0 && dragDeltaX > 0) || (currentIndex === total - 1 && dragDeltaX < 0)) {
-            dragDeltaX = dragDeltaX * 0.35;
-        }
-        updateTrackPosition(dragDeltaX);
-        if (Math.abs(dragDeltaX) > 8 && e.cancelable) e.preventDefault();
-    }
-
-    function onDragEnd() {
-        if (!isDragging) return;
-        isDragging = false;
-        const width = slider.clientWidth;
-        const threshold = width * 0.2;
-
-        if (dragDeltaX < -threshold) {
-            goToSlide(currentIndex + 1);
-        } else if (dragDeltaX > threshold) {
-            goToSlide(currentIndex - 1);
-        } else {
-            updateTrackPosition(0);
-        }
-        dragDeltaX = 0;
-        restartAuto();
-    }
-
-    // Touch events
-    track.addEventListener('touchstart', onDragStart, { passive: true });
-    track.addEventListener('touchmove', onDragMove, { passive: false });
-    track.addEventListener('touchend', onDragEnd);
-    track.addEventListener('touchcancel', onDragEnd);
-
-    // Mouse events (desktop)
-    track.addEventListener('mousedown', onDragStart);
-    window.addEventListener('mousemove', onDragMove);
-    window.addEventListener('mouseup', onDragEnd);
-
-    // Prevent accidental click-drag selection
-    track.addEventListener('dragstart', e => e.preventDefault());
-
-    // Recalculate on resize
-    window.addEventListener('resize', () => {
-        updateTrackPosition(0);
-    });
-
-    // Start everything
-    updateTrackPosition(0);
+    window.addEventListener('resize', updateTrackPosition);
+    updateTrackPosition();
     updateDots();
     startAuto();
     resetProgressBar();
 })();
-/* ============================================================
-   END BANNER SLIDER
-   ============================================================ */
 
 renderAllCanvases();
 syncWalletUI();
-renderHomeMatches();
-renderAllTournaments();
-renderWinners();
-renderWallet();
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+    state.user = user;
+    document.getElementById("profName").textContent = user.displayName || "Player";
+    document.getElementById("profEmail").textContent = user.email || "";
+    startRealtimeListeners(user);
+});
 </script>
 </body>
 </html>
