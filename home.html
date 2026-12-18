@@ -135,6 +135,10 @@
 
         <div class="chips-row" id="modeChips">
             <button type="button" class="chip active" data-mode="ALL" onclick="filterMode('ALL', this)">ALL</button>
+            <button type="button" class="chip" data-mode="CS 1V1" onclick="filterMode('CS 1V1', this)">CS 1V1</button>
+            <button type="button" class="chip" data-mode="CS 2V2" onclick="filterMode('CS 2V2', this)">CS 2V2</button>
+            <button type="button" class="chip" data-mode="CS 3V3" onclick="filterMode('CS 3V3', this)">CS 3V3</button>
+            <button type="button" class="chip" data-mode="CS 4V4" onclick="filterMode('CS 4V4', this)">CS 4V4</button>
             <button type="button" class="chip" data-mode="SOLO" onclick="filterMode('SOLO', this)">SOLO</button>
             <button type="button" class="chip" data-mode="DUO" onclick="filterMode('DUO', this)">DUO</button>
             <button type="button" class="chip" data-mode="SQUAD" onclick="filterMode('SQUAD', this)">SQUAD</button>
@@ -319,5 +323,19 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="app.js"></script>
+<script>
+auth.onAuthStateChanged((user) => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+    state.user = user;
+    const pName = document.getElementById("profName");
+    const pEmail = document.getElementById("profEmail");
+    if (pName) pName.textContent = user.displayName || "Player";
+    if (pEmail) pEmail.textContent = user.email || "";
+    startRealtimeListeners(user);
+});
+</script>
 </body>
 </html>
