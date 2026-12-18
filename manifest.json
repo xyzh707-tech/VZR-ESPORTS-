@@ -1,1 +1,18 @@
+{
+  "name": "Royal Arena",
+  "short_name": "Royal Arena",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090512",
+  "theme_color": "#7e22ce",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "image1.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
 
