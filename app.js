@@ -480,6 +480,15 @@ function getSlotConfig(match) {
     return { mode, total, groupSize: 0, groups: 1, labelPrefix: "Seat" };
 }
 
+function isUserJoinedMatch(matchId) {
+    if (!matchId) return false;
+    if (state.joinedMap && state.joinedMap[matchId]) return true;
+    const uid = state.user && state.user.uid;
+    if (!uid) return false;
+    const matchBookings = state.bookingsByMatch && state.bookingsByMatch[matchId];
+    return Boolean(matchBookings && matchBookings[uid]);
+}
+
 function isValidRoomValue(val) {
     const s = String(val || "").trim();
     if (!s) return false;
@@ -495,7 +504,7 @@ function buildMatchCardHTML(m) {
     const bookedSeats = getBookedSeatsSet(m.id);
     const filledCount = Math.max(Number(m.filled || 0), bookedSeats.size);
     const totalCount = Number(m.total || 2);
-    const alreadyJoined = Boolean(state.joinedMap[m.id]);
+    const alreadyJoined = isUserJoinedMatch(m.id);
     const isFull = filledCount >= totalCount;
     const isClosed = m.status === "COMPLETED";
     const pct = Math.min(100, Math.round((filledCount / Math.max(1, totalCount)) * 100));
@@ -694,7 +703,7 @@ function populateSeatDropdown(match) {
 function openJoinSheet(matchId) {
     if (!state.user) return;
     const m = state.matches.find(x => x.id === matchId);
-    if (!m || state.joinedMap[m.id] || m.status === "COMPLETED") return;
+    if (!m || isUserJoinedMatch(m.id) || m.status === "COMPLETED") return;
 
     state.selectedMatchId = matchId;
     const titleEl = document.getElementById("sheetMatchTitle");
@@ -739,7 +748,7 @@ async function confirmJoinMatch() {
     const m = state.matches.find(x => x.id === state.selectedMatchId);
     if (!m) return;
 
-    if (state.joinedMap[m.id]) {
+    if (isUserJoinedMatch(m.id)) {
         showToast("Aap is match mein already joined ho");
         return;
     }
@@ -946,6 +955,8 @@ function logoutUser() {
 }
 
 function startRealtimeListeners(user) {
+    state.user = user;
+
     db.ref(`users/${user.uid}`).on("value", snap => {
         const uData = snap.val() || {};
         state.wallet = Number(uData.wallet || 0);
