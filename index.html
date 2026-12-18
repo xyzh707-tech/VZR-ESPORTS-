@@ -197,6 +197,11 @@ body {
     box-shadow: 0 12px 28px var(--purple-glow), 0 4px 0 #581c87;
 }
 
+.google-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
 .google-btn:active {
     transform: translateY(3px) scale(0.98);
 }
@@ -250,7 +255,7 @@ body {
 <div class="glow-top"></div>
 <div class="glow-bottom"></div>
 
-<main class="login-shell">
+<main class="login-shell" id="loginShell" style="opacity:0; transition:opacity 0.2s ease;">
     <div class="hero-banner">
         <img src="image1.png" alt="Tournament Banner">
     </div>
@@ -299,10 +304,18 @@ const db = firebase.database();
 const boltStage = document.getElementById("boltStage");
 const thunderBolt = document.getElementById("thunderBolt");
 const statusBox = document.getElementById("statusBox");
+const loginShell = document.getElementById("loginShell");
+const googleLoginBtn = document.getElementById("googleLoginBtn");
+
+let _isRedirecting = false;
 
 function setStatus(msg) {
     statusBox.classList.add("show");
     statusBox.textContent = msg;
+}
+
+function showLoginUI() {
+    if (loginShell) loginShell.style.opacity = "1";
 }
 
 function triggerLightningJhatka() {
@@ -325,42 +338,66 @@ function scheduleNextJhatka() {
     }, 3200 + Math.random() * 3300);
 }
 
-async function handleGoogleLogin() {
-    triggerLightningJhatka();
-    setStatus("Signing in with Google...");
+async function syncUserAndGoHome(u) {
+    if (!u || _isRedirecting) return;
+    _isRedirecting = true;
     try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        const res = await auth.signInWithPopup(provider);
-        const u = res.user;
         await db.ref("users/" + u.uid).update({
             uid: u.uid,
             name: u.displayName || "Player",
             email: u.email || "",
             lastLogin: Date.now()
         });
-        window.location.href = "home.html";
+    } catch (_) {}
+    window.location.replace("home.html");
+}
+
+async function handleGoogleLogin() {
+    if (_isRedirecting) return;
+    triggerLightningJhatka();
+    setStatus("Signing in with Google...");
+    if (googleLoginBtn) googleLoginBtn.disabled = true;
+
+    try {
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+        const provider = new firebase.auth.GoogleAuthProvider();
+        const res = await auth.signInWithPopup(provider);
+        await syncUserAndGoHome(res.user);
     } catch (err) {
         if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            await auth.signInWithRedirect(provider);
-        } else {
-            setStatus("Login error: " + (err.message || err));
+            try {
+                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                const provider = new firebase.auth.GoogleAuthProvider();
+                await auth.signInWithRedirect(provider);
+                return;
+            } catch (redirErr) {
+                if (googleLoginBtn) googleLoginBtn.disabled = false;
+                setStatus("Login error: " + (redirErr.message || redirErr));
+                return;
+            }
         }
+        if (googleLoginBtn) googleLoginBtn.disabled = false;
+        setStatus("Login error: " + (err.message || err));
     }
 }
 
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
 auth.getRedirectResult().then(async (res) => {
     if (res && res.user) {
-        const u = res.user;
-        await db.ref("users/" + u.uid).update({
-            uid: u.uid,
-            name: u.displayName || "Player",
-            email: u.email || "",
-            lastLogin: Date.now()
-        });
-        window.location.href = "home.html";
+        await syncUserAndGoHome(res.user);
     }
 }).catch(() => {});
+
+auth.onAuthStateChanged(async (user) => {
+    if (user) {
+        await syncUserAndGoHome(user);
+    } else {
+        _isRedirecting = false;
+        if (googleLoginBtn) googleLoginBtn.disabled = false;
+        showLoginUI();
+    }
+});
 
 setTimeout(() => {
     triggerLightningJhatka();
