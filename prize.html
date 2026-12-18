@@ -160,12 +160,12 @@
         <div class="prize-hero">
             <div>
                 <div class="prize-hero-title">Winner &amp; BR Prize Payout</div>
-                <div class="prize-hero-sub">Booyah + Per Kill (BR) ya direct winning wallet credit</div>
+                <div class="prize-hero-sub">BR me Booyah + Per Kill, aur CS me sirf Booyah Prize</div>
             </div>
-            <span class="prize-mode-pill" id="prizeModeBadge">POOL</span>
+            <span class="prize-mode-pill" id="prizeModeBadge">BOOYAH</span>
         </div>
 
-        <!-- Match Selector & BR Prize Config -->
+        <!-- Match Selector & Prize Config -->
         <div class="info-card">
             <div class="field">
                 <label for="prizeMatchSelect">Select Match</label>
@@ -176,7 +176,7 @@
                 <div class="field" style="margin-bottom:0;">
                     <label for="prizeTypeSelect">Prize Mode</label>
                     <select id="prizeTypeSelect" onchange="onPrizeConfigChange()">
-                        <option value="POOL">Winning Pool (CS / Match)</option>
+                        <option value="POOL">CS (Only Booyah Prize)</option>
                         <option value="BR_KILL">BR (Booyah + Per Kill)</option>
                     </select>
                 </div>
@@ -187,12 +187,12 @@
             </div>
 
             <div class="row-2">
-                <div class="field" style="margin-bottom:0;">
+                <div class="field" id="perKillFieldWrap" style="margin-bottom:0; display:none;">
                     <label for="perKillPrizeInput">Per Kill Prize (₹)</label>
                     <input type="number" id="perKillPrizeInput" min="0" value="0" oninput="recalcAllRows()">
                 </div>
                 <div style="display:flex; align-items:flex-end;">
-                    <button type="button" class="btn-sec" style="width:100%;" onclick="saveMatchPrizeConfig()">Save BR Rules</button>
+                    <button type="button" class="btn-sec" style="width:100%;" onclick="saveMatchPrizeConfig()">Save Prize Rules</button>
                 </div>
             </div>
         </div>
@@ -252,16 +252,25 @@ function getCurrentMatch() {
     return prizeState.matches.find(m => m.id === prizeState.selectedMatchId) || null;
 }
 
-function syncPrizeModeBadge() {
-    const mode = document.getElementById("prizeTypeSelect")?.value || "POOL";
+function isBrModeSelected() {
+    return (document.getElementById("prizeTypeSelect")?.value || "POOL") === "BR_KILL";
+}
+
+function syncPrizeModeUI() {
+    const isBr = isBrModeSelected();
     const badge = document.getElementById("prizeModeBadge");
+    const killWrap = document.getElementById("perKillFieldWrap");
     if (badge) {
-        badge.textContent = mode === "BR_KILL" ? "BR • BOOYAH + KILL" : "POOL / WINNER";
+        badge.textContent = isBr ? "BR • BOOYAH + KILL" : "CS • BOOYAH ONLY";
+    }
+    if (killWrap) {
+        killWrap.style.display = isBr ? "" : "none";
     }
 }
 
 function onPrizeConfigChange() {
-    syncPrizeModeBadge();
+    syncPrizeModeUI();
+    renderPrizePlayers();
     recalcAllRows();
 }
 
@@ -270,7 +279,9 @@ async function saveMatchPrizeConfig() {
     if (!m) return;
     const prizeType = document.getElementById("prizeTypeSelect").value;
     const booyahPrize = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
-    const perKillPrize = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
+    const perKillPrize = prizeType === "BR_KILL"
+        ? Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0))
+        : 0;
 
     try {
         await db.ref(`matches/${m.id}`).update({
@@ -278,23 +289,23 @@ async function saveMatchPrizeConfig() {
             booyahPrize,
             perKillPrize
         });
-        showToast("BR prize rules saved");
+        showToast("Prize rules saved");
     } catch (err) {
         showToast("Save failed: " + (err.message || err));
     }
 }
 
-function computeRowAmount(uid, existingPrize) {
-    const mode = document.getElementById("prizeTypeSelect")?.value || "POOL";
+function computeRowAmount(rowKey, existingPrize) {
+    const isBr = isBrModeSelected();
     const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput")?.value || 0));
     const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput")?.value || 0));
-    const inp = prizeState.rowInputs[uid] || {
+    const inp = prizeState.rowInputs[rowKey] || {
         booyah: false,
         kills: 0,
-        customAmount: existingPrize || 0
+        customAmount: existingPrize || booyahRate || 0
     };
 
-    if (mode === "BR_KILL") {
+    if (isBr) {
         return (inp.booyah ? booyahRate : 0) + (Math.max(0, Number(inp.kills || 0)) * killRate);
     }
     return Math.max(0, Number(inp.customAmount || 0));
@@ -305,24 +316,25 @@ function recalcAllRows() {
     if (!m) return;
     const matchBookings = prizeState.bookings[m.id] || {};
     const matchPayouts = prizeState.payouts[m.id] || {};
+    const isBr = isBrModeSelected();
 
-    Object.keys(matchBookings).forEach(uid => {
-        const totalEl = document.getElementById("calc-" + uid);
-        const amtInput = document.getElementById("amt-" + uid);
-        const amt = computeRowAmount(uid, matchPayouts[uid]?.amount);
+    Object.keys(matchBookings).forEach(rowKey => {
+        const totalEl = document.getElementById("calc-" + rowKey);
+        const amtInput = document.getElementById("amt-" + rowKey);
+        const amt = computeRowAmount(rowKey, matchPayouts[rowKey]?.amount);
         if (totalEl) totalEl.textContent = "₹" + amt;
-        if (amtInput && document.getElementById("prizeTypeSelect")?.value === "BR_KILL") {
+        if (amtInput && isBr) {
             amtInput.value = String(amt);
         }
     });
 }
 
-function onRowInputChange(uid) {
-    const bEl = document.getElementById("booyah-" + uid);
-    const kEl = document.getElementById("kills-" + uid);
-    const aEl = document.getElementById("amt-" + uid);
+function onRowInputChange(rowKey) {
+    const bEl = document.getElementById("booyah-" + rowKey);
+    const kEl = document.getElementById("kills-" + rowKey);
+    const aEl = document.getElementById("amt-" + rowKey);
 
-    prizeState.rowInputs[uid] = {
+    prizeState.rowInputs[rowKey] = {
         booyah: Boolean(bEl && bEl.checked),
         kills: Math.max(0, Number(kEl && kEl.value || 0)),
         customAmount: Math.max(0, Number(aEl && aEl.value || 0))
@@ -344,51 +356,55 @@ function renderPrizePlayers() {
 
     const bookingsObj = prizeState.bookings[m.id] || {};
     const payoutsObj = prizeState.payouts[m.id] || {};
-    const players = Object.values(bookingsObj).sort((a, b) => Number(a.seat || 0) - Number(b.seat || 0));
+    const entries = Object.entries(bookingsObj)
+        .map(([rowKey, val]) => ({ rowKey, ...(val || {}) }))
+        .sort((a, b) => Number(a.seat || 0) - Number(b.seat || 0));
 
-    if (countEl) countEl.textContent = `${players.length} players`;
+    if (countEl) countEl.textContent = `${entries.length} slot${entries.length === 1 ? "" : "s"}`;
 
-    if (!players.length) {
+    if (!entries.length) {
         box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Is match mein abhi kisi player ne slot book nahi kiya hai.</div>`;
         return;
     }
 
-    const isBr = document.getElementById("prizeTypeSelect")?.value === "BR_KILL";
+    const isBr = isBrModeSelected();
+    const defaultBooyah = Math.max(0, Number(document.getElementById("booyahPrizeInput")?.value || m.booyahPrize || m.prize || 0));
 
-    box.innerHTML = players.map(p => {
-        const uid = p.uid;
-        const paid = payoutsObj[uid];
-        const prevInp = prizeState.rowInputs[uid] || {
+    box.innerHTML = entries.map(p => {
+        const rowKey = p.rowKey;
+        const uid = p.uid || rowKey;
+        const paid = payoutsObj[rowKey] || payoutsObj[uid];
+        const prevInp = prizeState.rowInputs[rowKey] || {
             booyah: Boolean(paid && paid.booyah),
             kills: Number(paid && paid.kills || 0),
-            customAmount: Number(paid && paid.amount || m.prize || 0)
+            customAmount: Number(paid && paid.amount || defaultBooyah || 0)
         };
-        prizeState.rowInputs[uid] = prevInp;
+        prizeState.rowInputs[rowKey] = prevInp;
 
-        const amt = computeRowAmount(uid, paid?.amount);
+        const amt = computeRowAmount(rowKey, paid?.amount);
 
         const controlsHTML = isBr
             ? `<div class="prize-controls">
                     <div class="prize-mini-box">
                         <label>Booyah</label>
                         <label class="booyah-check">
-                            <input type="checkbox" id="booyah-${uid}" ${prevInp.booyah ? "checked" : ""} onchange="onRowInputChange('${uid}')">
+                            <input type="checkbox" id="booyah-${rowKey}" ${prevInp.booyah ? "checked" : ""} onchange="onRowInputChange('${rowKey}')">
                             <span>WIN</span>
                         </label>
                     </div>
                     <div class="prize-mini-box">
-                        <label for="kills-${uid}">Kills</label>
-                        <input type="number" id="kills-${uid}" min="0" value="${prevInp.kills}" oninput="onRowInputChange('${uid}')">
+                        <label for="kills-${rowKey}">Kills</label>
+                        <input type="number" id="kills-${rowKey}" min="0" value="${prevInp.kills}" oninput="onRowInputChange('${rowKey}')">
                     </div>
                     <div class="prize-mini-box">
-                        <label for="amt-${uid}">Total (₹)</label>
-                        <input type="number" id="amt-${uid}" min="0" value="${amt}" readonly>
+                        <label for="amt-${rowKey}">Total (₹)</label>
+                        <input type="number" id="amt-${rowKey}" min="0" value="${amt}" readonly>
                     </div>
                </div>`
             : `<div class="prize-controls" style="grid-template-columns:1fr;">
                     <div class="prize-mini-box">
-                        <label for="amt-${uid}">Winning Prize Amount (₹)</label>
-                        <input type="number" id="amt-${uid}" min="0" value="${prevInp.customAmount}" oninput="onRowInputChange('${uid}')">
+                        <label for="amt-${rowKey}">Booyah / Winner Prize (₹)</label>
+                        <input type="number" id="amt-${rowKey}" min="0" value="${prevInp.customAmount}" oninput="onRowInputChange('${rowKey}')">
                     </div>
                </div>`;
 
@@ -397,7 +413,7 @@ function renderPrizePlayers() {
                 <div class="player-prize-top">
                     <div>
                         <div class="player-ign">${p.ign || "Player"} <span class="mode-pill">Seat #${p.seat || "-"}</span></div>
-                        <div class="player-meta">FF UID: <strong>${p.uidGame || "-"}</strong> • Acc: ${uid.slice(0, 8)}...</div>
+                        <div class="player-meta">FF UID: <strong>${p.uidGame || "-"}</strong> • Acc: ${String(uid).slice(0, 8)}...</div>
                     </div>
                     ${paid ? `<span class="paid-tag">PAID ₹${Number(paid.amount || 0)}</span>` : ""}
                 </div>
@@ -405,8 +421,8 @@ function renderPrizePlayers() {
                 ${controlsHTML}
 
                 <div class="prize-foot">
-                    <div class="calc-total">Payout: <strong id="calc-${uid}">₹${amt}</strong></div>
-                    <button type="button" class="join-btn" id="paybtn-${uid}" onclick="sendPrizeToPlayer('${uid}')">
+                    <div class="calc-total">Payout: <strong id="calc-${rowKey}">₹${amt}</strong></div>
+                    <button type="button" class="join-btn" id="paybtn-${rowKey}" onclick="sendPrizeToPlayer('${rowKey}')">
                         ${paid ? "Send Extra" : "Send Prize"}
                     </button>
                 </div>
@@ -415,28 +431,30 @@ function renderPrizePlayers() {
     }).join("");
 }
 
-async function sendPrizeToPlayer(uid) {
+async function sendPrizeToPlayer(rowKey) {
     const m = getCurrentMatch();
     if (!m) return;
 
-    const booking = (prizeState.bookings[m.id] || {})[uid];
+    const booking = (prizeState.bookings[m.id] || {})[rowKey];
     if (!booking) {
         showToast("Player booking not found");
         return;
     }
 
-    const mode = document.getElementById("prizeTypeSelect").value;
+    const uid = booking.uid || rowKey;
+    const isBr = isBrModeSelected();
+    const mode = isBr ? "BR_KILL" : "POOL";
     const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
-    const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
-    const inp = prizeState.rowInputs[uid] || { booyah: false, kills: 0, customAmount: 0 };
-    const amount = computeRowAmount(uid, 0);
+    const killRate = isBr ? Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0)) : 0;
+    const inp = prizeState.rowInputs[rowKey] || { booyah: false, kills: 0, customAmount: 0 };
+    const amount = computeRowAmount(rowKey, 0);
 
     if (!amount || amount <= 0) {
         showToast("Valid prize amount enter karo");
         return;
     }
 
-    const btn = document.getElementById("paybtn-" + uid);
+    const btn = document.getElementById("paybtn-" + rowKey);
     if (btn) btn.disabled = true;
 
     try {
@@ -447,23 +465,25 @@ async function sendPrizeToPlayer(uid) {
             id: txRef.key,
             type: "PRIZE_PAYOUT",
             matchId: m.id,
+            bookingId: rowKey,
             title: m.title || "Match Prize",
             prizeMode: mode,
-            booyah: mode === "BR_KILL" ? inp.booyah : false,
-            kills: mode === "BR_KILL" ? inp.kills : 0,
+            booyah: isBr ? inp.booyah : true,
+            kills: isBr ? inp.kills : 0,
             amount,
             createdAt: Date.now()
         });
 
-        await db.ref(`prizePayouts/${m.id}/${uid}`).transaction(curr => {
+        await db.ref(`prizePayouts/${m.id}/${rowKey}`).transaction(curr => {
             const prev = curr || {};
             return {
                 uid,
+                bookingId: rowKey,
                 ign: booking.ign || "Player",
                 seat: booking.seat || "-",
                 prizeMode: mode,
-                booyah: mode === "BR_KILL" ? (prev.booyah || inp.booyah) : false,
-                kills: mode === "BR_KILL" ? Math.max(Number(prev.kills || 0), Number(inp.kills || 0)) : 0,
+                booyah: isBr ? (prev.booyah || inp.booyah) : true,
+                kills: isBr ? Math.max(Number(prev.kills || 0), Number(inp.kills || 0)) : 0,
                 booyahRate,
                 killRate,
                 amount: Number(prev.amount || 0) + amount,
@@ -501,7 +521,7 @@ function renderPayoutHistory() {
                 <div style="font-size:11px; color:var(--muted);">
                     ${p.prizeMode === "BR_KILL"
                         ? `${p.booyah ? "Booyah + " : ""}${Number(p.kills || 0)} Kills`
-                        : "Winner Pool"}
+                        : "Booyah Prize"}
                 </div>
             </div>
             <div class="winner-amt">+₹${Number(p.amount || 0)}</div>
@@ -533,20 +553,28 @@ function applyMatchConfigToInputs() {
     const m = getCurrentMatch();
     if (!m) return;
 
-    const isBr = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
-        String(m.mode || "").toUpperCase() === "SOLO" ||
-        String(m.mode || "").toUpperCase() === "DUO" ||
-        String(m.mode || "").toUpperCase() === "SQUAD";
+    const modeStr = String(m.mode || "").toUpperCase().trim();
+    const isCs = modeStr.startsWith("CS");
+    const isBr = !isCs && (
+        String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
+        modeStr === "SOLO" || modeStr === "DUO" || modeStr === "SQUAD"
+    );
 
     const typeSel = document.getElementById("prizeTypeSelect");
     const booyahInp = document.getElementById("booyahPrizeInput");
     const killInp = document.getElementById("perKillPrizeInput");
 
-    if (typeSel) typeSel.value = m.prizeType ? String(m.prizeType).toUpperCase() : (isBr ? "BR_KILL" : "POOL");
+    if (typeSel) {
+        if (m.prizeType) {
+            typeSel.value = String(m.prizeType).toUpperCase() === "BR_KILL" ? "BR_KILL" : "POOL";
+        } else {
+            typeSel.value = isBr ? "BR_KILL" : "POOL";
+        }
+    }
     if (booyahInp) booyahInp.value = String(Number(m.booyahPrize || m.prize || 0));
-    if (killInp) killInp.value = String(Number(m.perKillPrize || 0));
+    if (killInp) killInp.value = String(isBr ? Number(m.perKillPrize || 0) : 0);
 
-    syncPrizeModeBadge();
+    syncPrizeModeUI();
     renderPrizePlayers();
     renderPayoutHistory();
 }
