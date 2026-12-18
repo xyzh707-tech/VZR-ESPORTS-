@@ -69,6 +69,7 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
+    cursor: pointer;
 }
 
 .canvas-logo {
@@ -237,6 +238,11 @@ body {
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 8px 22px var(--glow);
+}
+
+.btn-pri:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .btn-pri:active {
@@ -591,7 +597,7 @@ body {
                     </div>
                 </div>
 
-                <button type="button" class="btn-pri" onclick="saveUpiConfigDB()">Save UPI QR Config</button>
+                <button type="button" class="btn-pri" id="saveUpiBtn" onclick="saveUpiConfigDB()">Save UPI QR Config</button>
             </div>
 
             <!-- Social Links Card (Live Synced With Home Tournament Information) -->
@@ -616,7 +622,7 @@ body {
                     </div>
                 </div>
 
-                <button type="button" class="btn-pri" onclick="saveSocialLinksDB()">Save Social Links</button>
+                <button type="button" class="btn-pri" id="saveSocialBtn" onclick="saveSocialLinksDB()">Save Social Links</button>
             </div>
 
             <div class="card">
@@ -714,7 +720,7 @@ body {
                     <input type="text" id="mRoomPass" placeholder="e.g. 4455">
                 </div>
 
-                <button type="button" class="btn-pri" onclick="addMatchDB()">+ Publish Match</button>
+                <button type="button" class="btn-pri" id="publishMatchBtn" onclick="addMatchDB()">+ Publish Match</button>
             </div>
 
             <div class="card-title" style="padding-left:4px;">
@@ -758,7 +764,7 @@ body {
         </div>
         <div class="grid-2">
             <button type="button" class="btn-sec" onclick="closeAdminGate()">Cancel</button>
-            <button type="button" class="btn-pri" onclick="verifyAdminGate()">Unlock</button>
+            <button type="button" class="btn-pri" id="unlockAdminBtn" onclick="verifyAdminGate()">Unlock</button>
         </div>
     </div>
 </div>
@@ -791,6 +797,17 @@ const MODE_POSTERS = {
     "DUO": "duo.png",
     "SQUAD": "squad.png"
 };
+
+const _processingActions = new Set();
+
+function escapeHtml(val) {
+    return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
 function getPosterForMode(mode, customPoster = "") {
     const cleanCustom = String(customPoster || "").trim();
@@ -887,11 +904,14 @@ function showToast(msg) {
 }
 
 function copyText(val, label = "Copied") {
-    if (!val) return;
+    const text = String(val || "");
+    if (!text) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(val).then(() => showToast(`${label}: ${val}`)).catch(() => showToast(val));
+        navigator.clipboard.writeText(text)
+            .then(() => showToast(`${label}: ${text}`))
+            .catch(() => showToast(text));
     } else {
-        showToast(val);
+        showToast(text);
     }
 }
 
@@ -908,8 +928,8 @@ function syncStats() {
     const pEl = document.getElementById("statPending");
     const wEl = document.getElementById("statWithdraw");
     if (mEl) mEl.textContent = adminState.matches.length;
-    if (pEl) pEl.textContent = adminState.deposits.filter(d => d.status === "PENDING").length;
-    if (wEl) wEl.textContent = adminState.withdrawals.filter(w => w.status === "PENDING").length;
+    if (pEl) pEl.textContent = adminState.deposits.filter(d => String(d.status || "PENDING").toUpperCase() === "PENDING").length;
+    if (wEl) wEl.textContent = adminState.withdrawals.filter(w => String(w.status || "PENDING").toUpperCase() === "PENDING").length;
 }
 
 async function saveUpiConfigDB() {
@@ -922,13 +942,21 @@ async function saveUpiConfigDB() {
         return;
     }
 
-    await db.ref("settings/upiConfig").set({
-        upiId,
-        payeeName,
-        note,
-        updatedAt: Date.now()
-    });
-    showToast("Deposit UPI QR settings saved!");
+    const btn = document.getElementById("saveUpiBtn");
+    if (btn) btn.disabled = true;
+    try {
+        await db.ref("settings/upiConfig").set({
+            upiId,
+            payeeName,
+            note,
+            updatedAt: Date.now()
+        });
+        showToast("Deposit UPI QR settings saved!");
+    } catch (err) {
+        showToast("Save failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function saveSocialLinksDB() {
@@ -936,12 +964,20 @@ async function saveSocialLinksDB() {
     const instagram = document.getElementById("socIg").value.trim();
     const whatsapp = document.getElementById("socWa").value.trim();
 
-    await db.ref("settings/socialLinks").set({
-        youtube,
-        instagram,
-        whatsapp
-    });
-    showToast("YouTube, Instagram & WhatsApp links saved!");
+    const btn = document.getElementById("saveSocialBtn");
+    if (btn) btn.disabled = true;
+    try {
+        await db.ref("settings/socialLinks").set({
+            youtube,
+            instagram,
+            whatsapp
+        });
+        showToast("YouTube, Instagram & WhatsApp links saved!");
+    } catch (err) {
+        showToast("Save failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function addMatchDB() {
@@ -961,34 +997,43 @@ async function addMatchDB() {
     const roomId = document.getElementById("mRoomId").value.trim() || "Pending";
     const roomPass = document.getElementById("mRoomPass").value.trim() || "Pending";
 
-    const ref = db.ref("matches").push();
-    await ref.set({
-        id: ref.key,
-        mode,
-        status,
-        title,
-        poster,
-        map,
-        time,
-        entry,
-        prize,
-        prizeType,
-        booyahPrize,
-        perKillPrize,
-        filled: 0,
-        total,
-        roomId,
-        roomPass,
-        createdAt: Date.now()
-    });
+    const btn = document.getElementById("publishMatchBtn");
+    if (btn) btn.disabled = true;
 
-    document.getElementById("mTitle").value = "";
-    document.getElementById("mPoster").value = "";
-    document.getElementById("mRoomId").value = "";
-    document.getElementById("mRoomPass").value = "";
-    if (document.getElementById("mBooyahPrize")) document.getElementById("mBooyahPrize").value = "";
-    if (document.getElementById("mPerKillPrize")) document.getElementById("mPerKillPrize").value = "";
-    showToast(`${mode} match published with ${poster}`);
+    try {
+        const ref = db.ref("matches").push();
+        await ref.set({
+            id: ref.key,
+            mode,
+            status,
+            title,
+            poster,
+            map,
+            time,
+            entry,
+            prize,
+            prizeType,
+            booyahPrize,
+            perKillPrize,
+            filled: 0,
+            total,
+            roomId,
+            roomPass,
+            createdAt: Date.now()
+        });
+
+        document.getElementById("mTitle").value = "";
+        document.getElementById("mPoster").value = "";
+        document.getElementById("mRoomId").value = "";
+        document.getElementById("mRoomPass").value = "";
+        if (document.getElementById("mBooyahPrize")) document.getElementById("mBooyahPrize").value = "";
+        if (document.getElementById("mPerKillPrize")) document.getElementById("mPerKillPrize").value = "";
+        showToast(`${mode} match published with ${poster}`);
+    } catch (err) {
+        showToast("Publish failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 async function toggleMatchStatus(id) {
@@ -1017,6 +1062,7 @@ async function quickSetRoom(id) {
 }
 
 async function deleteMatchDB(id) {
+    if (!confirm("Delete this match?")) return;
     await db.ref("matches/" + id).remove();
     showToast("Match deleted from database");
 }
@@ -1036,34 +1082,44 @@ function renderAdminMatches() {
 
     box.innerHTML = adminState.matches.map(m => {
         const filled = getFilledCount(m);
-        const posterSrc = getPosterForMode(m.mode, m.poster);
+        const posterSrc = escapeHtml(getPosterForMode(m.mode, m.poster));
+        const safeId = escapeHtml(m.id);
+        const safeMode = escapeHtml(m.mode || "SOLO");
+        const safeStatus = escapeHtml(m.status || "UPCOMING");
+        const safeTitle = escapeHtml(m.title || "Match");
+        const safeMap = escapeHtml(m.map || "Bermuda");
+        const safeTime = escapeHtml(m.time || "Scheduled");
+        const safeRoomId = escapeHtml(m.roomId || "Pending");
+        const safeRoomPass = escapeHtml(m.roomPass || "Pending");
+
         const isBrKill = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
             Number(m.booyahPrize || 0) > 0 || Number(m.perKillPrize || 0) > 0;
         const prizeSummary = isBrKill
             ? `Booyah ₹${Number(m.booyahPrize || m.prize || 0)} • Kill ₹${Number(m.perKillPrize || 0)}`
-            : `Prize ₹${m.prize || 0}`;
+            : `Prize ₹${Number(m.prize || 0)}`;
+
         return `
             <div class="admin-match">
                 <div class="admin-match-top">
-                    <img class="admin-poster-thumb" src="${posterSrc}" alt="${m.mode} poster">
+                    <img class="admin-poster-thumb" src="${posterSrc}" alt="${safeMode} poster">
                     <div style="flex:1;">
-                        <span class="badge">${m.mode} • ${m.status}</span>
-                        <div class="m-title">${m.title}</div>
-                        <div class="m-sub">${m.map} • ${m.time} • Slots: ${filled}/${m.total}</div>
+                        <span class="badge">${safeMode} • ${safeStatus}</span>
+                        <div class="m-title">${safeTitle}</div>
+                        <div class="m-sub">${safeMap} • ${safeTime} • Slots: ${filled}/${Number(m.total || 2)}</div>
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:12.5px; font-weight:800; color:var(--neon);">${prizeSummary}</div>
-                        <div style="font-size:11.5px; color:var(--muted);">Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry}</div>
+                        <div style="font-size:12.5px; font-weight:800; color:var(--neon);">${escapeHtml(prizeSummary)}</div>
+                        <div style="font-size:11.5px; color:var(--muted);">Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + Number(m.entry)}</div>
                     </div>
                 </div>
                 <div class="room-box">
-                    <span>Room ID: <strong>${m.roomId || "Pending"}</strong></span>
-                    <span>Pass: <strong>${m.roomPass || "Pending"}</strong></span>
+                    <span>Room ID: <strong>${safeRoomId}</strong></span>
+                    <span>Pass: <strong>${safeRoomPass}</strong></span>
                 </div>
                 <div class="act-row">
-                    <button type="button" class="btn-mini" onclick="toggleMatchStatus('${m.id}')">Toggle Status</button>
-                    <button type="button" class="btn-mini" onclick="quickSetRoom('${m.id}')">Set Room</button>
-                    <button type="button" class="btn-del" onclick="deleteMatchDB('${m.id}')">Delete</button>
+                    <button type="button" class="btn-mini" onclick="toggleMatchStatus('${safeId}')">Toggle Status</button>
+                    <button type="button" class="btn-mini" onclick="quickSetRoom('${safeId}')">Set Room</button>
+                    <button type="button" class="btn-del" onclick="deleteMatchDB('${safeId}')">Delete</button>
                 </div>
             </div>
         `;
@@ -1071,20 +1127,54 @@ function renderAdminMatches() {
 }
 
 async function handleDepositAction(id, action) {
-    const item = adminState.deposits.find(d => d.id === id);
-    if (!item || item.status !== "PENDING") return;
+    const key = "dep:" + id;
+    if (_processingActions.has(key)) return;
+    _processingActions.add(key);
 
-    await db.ref("depositRequests/" + id).update({
-        status: action,
-        processedAt: Date.now()
-    });
+    try {
+        const reqRef = db.ref("depositRequests/" + id);
+        let approvedItem = null;
 
-    if (action === "APPROVED" && item.uid) {
-        const amt = Number(item.amount || item.amt || 0);
-        await db.ref(`users/${item.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+        const tx = await reqRef.transaction(curr => {
+            if (!curr) return curr;
+            if (String(curr.status || "PENDING").toUpperCase() !== "PENDING") {
+                return; // abort if already processed
+            }
+            approvedItem = curr;
+            return {
+                ...curr,
+                status: action,
+                processedAt: Date.now()
+            };
+        });
+
+        if (!tx.committed || !approvedItem) {
+            showToast("Request already processed");
+            return;
+        }
+
+        if (action === "APPROVED" && approvedItem.uid) {
+            const amt = Number(approvedItem.amount || approvedItem.amt || 0);
+            if (amt > 0) {
+                await db.ref(`users/${approvedItem.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+                const txRef = db.ref(`walletTransactions/${approvedItem.uid}`).push();
+                await txRef.set({
+                    id: txRef.key,
+                    type: "DEPOSIT_APPROVED",
+                    requestId: id,
+                    utr: approvedItem.utr || "",
+                    amount: amt,
+                    createdAt: Date.now()
+                });
+            }
+        }
+
+        showToast(`UTR ${approvedItem.utr || id} marked as ${action}`);
+    } catch (err) {
+        showToast("Action failed: " + (err.message || err));
+    } finally {
+        _processingActions.delete(key);
     }
-
-    showToast(`UTR ${item.utr} marked as ${action}`);
 }
 
 function renderDeposits() {
@@ -1097,31 +1187,36 @@ function renderDeposits() {
 
     box.innerHTML = adminState.deposits.map(d => {
         const amt = Number(d.amount || d.amt || 0);
-        const userLabel = d.name || d.uid || "Player";
-        const statusLower = String(d.status || "PENDING").toLowerCase();
+        const statusUpper = String(d.status || "PENDING").toUpperCase();
+        const statusLower = statusUpper.toLowerCase();
         const timeStr = d.createdAt ? new Date(d.createdAt).toLocaleString("en-IN", { hour12: true }) : "";
+        const safeId = escapeHtml(d.id);
+        const safeUser = escapeHtml(d.name || d.uid || "Player");
+        const safeUid = escapeHtml(d.uid || "-");
+        const safeUtr = escapeHtml(d.utr || "-");
+
         return `
             <div class="req-item">
                 <div class="req-top">
                     <div>
                         <div style="font-size:13.5px; font-weight:800;">
-                            ${userLabel}
-                            <span class="status-pill ${statusLower}">${d.status || "PENDING"}</span>
+                            ${safeUser}
+                            <span class="status-pill ${statusLower}">${escapeHtml(statusUpper)}</span>
                         </div>
                         <div style="font-size:11px; color:var(--muted); margin-top:2px;">
-                            UID: ${d.uid || "-"}${timeStr ? " • " + timeStr : ""}
+                            UID: ${safeUid}${timeStr ? " • " + escapeHtml(timeStr) : ""}
                         </div>
                     </div>
                     <div class="req-amt">+₹${amt}</div>
                 </div>
                 <div class="upi-pill">
-                    <span>UTR: <strong>${d.utr || "-"}</strong></span>
-                    <button type="button" class="copy-btn" onclick="copyText('${String(d.utr || "").replace(/'/g, "")}', 'UTR Copied')">Copy</button>
+                    <span>UTR: <strong>${safeUtr}</strong></span>
+                    <button type="button" class="copy-btn" data-copy="${safeUtr}" onclick="copyText(this.dataset.copy, 'UTR Copied')">Copy</button>
                 </div>
-                ${d.status === "PENDING" ? `
+                ${statusUpper === "PENDING" ? `
                     <div class="req-btns">
-                        <button type="button" class="btn-ok" onclick="handleDepositAction('${d.id}', 'APPROVED')">Approve &amp; Credit</button>
-                        <button type="button" class="btn-del" onclick="handleDepositAction('${d.id}', 'REJECTED')">Reject</button>
+                        <button type="button" class="btn-ok" onclick="handleDepositAction('${safeId}', 'APPROVED')">Approve &amp; Credit</button>
+                        <button type="button" class="btn-del" onclick="handleDepositAction('${safeId}', 'REJECTED')">Reject</button>
                     </div>
                 ` : ""}
             </div>
@@ -1130,20 +1225,53 @@ function renderDeposits() {
 }
 
 async function handleWithdrawalAction(id, action) {
-    const item = adminState.withdrawals.find(w => w.id === id);
-    if (!item || item.status !== "PENDING") return;
+    const key = "wd:" + id;
+    if (_processingActions.has(key)) return;
+    _processingActions.add(key);
 
-    await db.ref("withdrawalRequests/" + id).update({
-        status: action,
-        processedAt: Date.now()
-    });
+    try {
+        const reqRef = db.ref("withdrawalRequests/" + id);
+        let targetItem = null;
 
-    if (action === "REJECTED" && item.uid) {
-        const amt = Number(item.amount || item.amt || 0);
-        await db.ref(`users/${item.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+        const tx = await reqRef.transaction(curr => {
+            if (!curr) return curr;
+            if (String(curr.status || "PENDING").toUpperCase() !== "PENDING") {
+                return;
+            }
+            targetItem = curr;
+            return {
+                ...curr,
+                status: action,
+                processedAt: Date.now()
+            };
+        });
+
+        if (!tx.committed || !targetItem) {
+            showToast("Withdrawal already processed");
+            return;
+        }
+
+        if (action === "REJECTED" && targetItem.uid) {
+            const amt = Number(targetItem.amount || targetItem.amt || 0);
+            if (amt > 0) {
+                await db.ref(`users/${targetItem.uid}/wallet`).transaction(curr => Number(curr || 0) + amt);
+                const txRef = db.ref(`walletTransactions/${targetItem.uid}`).push();
+                await txRef.set({
+                    id: txRef.key,
+                    type: "WITHDRAWAL_REFUND",
+                    requestId: id,
+                    amount: amt,
+                    createdAt: Date.now()
+                });
+            }
+        }
+
+        showToast(`Withdrawal marked as ${action}`);
+    } catch (err) {
+        showToast("Action failed: " + (err.message || err));
+    } finally {
+        _processingActions.delete(key);
     }
-
-    showToast(`Withdrawal marked as ${action}`);
 }
 
 function renderWithdrawals() {
@@ -1156,27 +1284,33 @@ function renderWithdrawals() {
 
     box.innerHTML = adminState.withdrawals.map(w => {
         const amt = Number(w.amount || w.amt || 0);
-        const statusLower = String(w.status || "PENDING").toLowerCase();
+        const statusUpper = String(w.status || "PENDING").toUpperCase();
+        const statusLower = statusUpper.toLowerCase();
+        const safeId = escapeHtml(w.id);
+        const safeIgn = escapeHtml(w.ign || "Player");
+        const safeUid = escapeHtml(w.uid || "");
+        const safeUpi = escapeHtml(w.upi || "Not Provided");
+
         return `
             <div class="req-item">
                 <div class="req-top">
                     <div>
                         <div style="font-size:13.5px; font-weight:800;">
-                            ${w.ign || "Player"}
-                            <span class="status-pill ${statusLower}">${w.status || "PENDING"}</span>
+                            ${safeIgn}
+                            <span class="status-pill ${statusLower}">${escapeHtml(statusUpper)}</span>
                         </div>
-                        <div style="font-size:11.5px; color:var(--muted);">${w.uid || ""}</div>
+                        <div style="font-size:11.5px; color:var(--muted);">${safeUid}</div>
                     </div>
                     <div class="req-amt out">₹${amt}</div>
                 </div>
                 <div class="upi-pill">
-                    <span>UPI ID: <strong>${w.upi || "Not Provided"}</strong></span>
-                    <button type="button" class="copy-btn" onclick="copyText('${String(w.upi || "").replace(/'/g, "")}', 'UPI Copied')">Copy</button>
+                    <span>UPI ID: <strong>${safeUpi}</strong></span>
+                    <button type="button" class="copy-btn" data-copy="${safeUpi}" onclick="copyText(this.dataset.copy, 'UPI Copied')">Copy</button>
                 </div>
-                ${w.status === "PENDING" ? `
+                ${statusUpper === "PENDING" ? `
                     <div class="req-btns">
-                        <button type="button" class="btn-ok" onclick="handleWithdrawalAction('${w.id}', 'PAID')">Mark Paid</button>
-                        <button type="button" class="btn-del" onclick="handleWithdrawalAction('${w.id}', 'REJECTED')">Reject</button>
+                        <button type="button" class="btn-ok" onclick="handleWithdrawalAction('${safeId}', 'PAID')">Mark Paid</button>
+                        <button type="button" class="btn-del" onclick="handleWithdrawalAction('${safeId}', 'REJECTED')">Reject</button>
                     </div>
                 ` : ""}
             </div>
@@ -1290,28 +1424,35 @@ function attachDBListeners() {
         const raw = (inp && inp.value || "").trim();
         if (!raw) return showToast("Enter code");
 
-        let expected = FALLBACK_SHA256;
+        const btn = document.getElementById("unlockAdminBtn");
+        if (btn) btn.disabled = true;
+
         try {
-            const snap = await db.ref("settings/adminGateHash").get();
-            if (snap.exists() && snap.val()) expected = String(snap.val()).trim().toLowerCase();
-        } catch (_) {}
+            let expected = FALLBACK_SHA256;
+            try {
+                const snap = await db.ref("settings/adminGateHash").get();
+                if (snap.exists() && snap.val()) expected = String(snap.val()).trim().toLowerCase();
+            } catch (_) {}
 
-        if (!expected) {
-            writeFlag();
-            window.closeAdminGate();
-            setUnlocked(true);
-            showToast("Unlocked");
-            return;
-        }
+            if (!expected) {
+                writeFlag();
+                window.closeAdminGate();
+                setUnlocked(true);
+                showToast("Unlocked");
+                return;
+            }
 
-        const digest = await sha256Hex(raw);
-        if (digest && digest === expected) {
-            writeFlag();
-            window.closeAdminGate();
-            setUnlocked(true);
-            showToast("Unlocked");
-        } else {
-            showToast("Invalid code");
+            const digest = await sha256Hex(raw);
+            if (digest && digest === expected) {
+                writeFlag();
+                window.closeAdminGate();
+                setUnlocked(true);
+                showToast("Unlocked");
+            } else {
+                showToast("Invalid code");
+            }
+        } finally {
+            if (btn) btn.disabled = false;
         }
     };
 
