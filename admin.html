@@ -363,6 +363,28 @@ body {
     color: #e9d5ff;
 }
 
+.status-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 800;
+    margin-left: 6px;
+    background: rgba(168, 85, 247, 0.2);
+    color: var(--neon);
+}
+
+.status-pill.approved,
+.status-pill.paid {
+    background: rgba(52, 211, 153, 0.18);
+    color: var(--ok);
+}
+
+.status-pill.rejected {
+    background: rgba(251, 113, 133, 0.18);
+    color: var(--danger);
+}
+
 .upi-pill {
     margin-top: 6px;
     padding: 8px 10px;
@@ -371,10 +393,26 @@ body {
     border: 1px solid rgba(192, 132, 252, 0.16);
     font-size: 12px;
     color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .upi-pill strong {
     color: #fff;
+}
+
+.copy-btn {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: var(--neon);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
 }
 
 .req-btns {
@@ -452,6 +490,31 @@ body {
 
     <!-- MATCHES & CREATE FORM TAB -->
     <section id="panel-matches" class="panel active">
+        <!-- UPI QR Deposit Config Card -->
+        <div class="card">
+            <div class="card-title">
+                <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                <span>Deposit UPI QR Settings</span>
+            </div>
+
+            <div class="field">
+                <label for="upiIdInput">Merchant / Admin UPI ID</label>
+                <input type="text" id="upiIdInput" placeholder="e.g. purplearena@okaxis">
+            </div>
+            <div class="grid-2">
+                <div class="field">
+                    <label for="upiNameInput">Payee Name</label>
+                    <input type="text" id="upiNameInput" placeholder="Purple Arena">
+                </div>
+                <div class="field">
+                    <label for="upiNoteInput">Payment Note</label>
+                    <input type="text" id="upiNoteInput" placeholder="Wallet Deposit">
+                </div>
+            </div>
+
+            <button type="button" class="btn-pri" onclick="saveUpiConfigDB()">Save UPI QR Config</button>
+        </div>
+
         <!-- Social Links Card (Live Synced With Home Tournament Information) -->
         <div class="card">
             <div class="card-title">
@@ -566,7 +629,7 @@ body {
     <!-- WALLET UTR REQUESTS TAB -->
     <section id="panel-deposits" class="panel">
         <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
-            Yahan users ki deposit/UTR requests live aati hain. Approve karne par user ke Firebase wallet mein amount add ho jayega.
+            Yahan users ki deposit/UTR requests live aati hain. Bank/UPI statement se UTR verify karke Approve dabate hi user ke wallet mein balance add hoga.
         </div>
         <div id="depositReqList"></div>
     </section>
@@ -684,6 +747,15 @@ function showToast(msg) {
     window._admTimer = setTimeout(() => t.classList.remove("show"), 2500);
 }
 
+function copyText(val, label = "Copied") {
+    if (!val) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(() => showToast(`${label}: ${val}`)).catch(() => showToast(val));
+    } else {
+        showToast(val);
+    }
+}
+
 function switchAdminTab(tab, btn) {
     document.querySelectorAll(".sec-tab").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
@@ -695,6 +767,25 @@ function syncStats() {
     document.getElementById("statMatches").textContent = adminState.matches.length;
     document.getElementById("statPending").textContent = adminState.deposits.filter(d => d.status === "PENDING").length;
     document.getElementById("statWithdraw").textContent = adminState.withdrawals.filter(w => w.status === "PENDING").length;
+}
+
+async function saveUpiConfigDB() {
+    const upiId = document.getElementById("upiIdInput").value.trim();
+    const payeeName = document.getElementById("upiNameInput").value.trim() || "Purple Arena";
+    const note = document.getElementById("upiNoteInput").value.trim() || "Wallet Deposit";
+
+    if (!upiId || !upiId.includes("@")) {
+        showToast("Valid UPI ID daalo (e.g. name@upi)");
+        return;
+    }
+
+    await db.ref("settings/upiConfig").set({
+        upiId,
+        payeeName,
+        note,
+        updatedAt: Date.now()
+    });
+    showToast("Deposit UPI QR settings saved!");
 }
 
 async function saveSocialLinksDB() {
@@ -825,7 +916,10 @@ async function handleDepositAction(id, action) {
     const item = adminState.deposits.find(d => d.id === id);
     if (!item || item.status !== "PENDING") return;
 
-    await db.ref("depositRequests/" + id).update({ status: action });
+    await db.ref("depositRequests/" + id).update({
+        status: action,
+        processedAt: Date.now()
+    });
 
     if (action === "APPROVED" && item.uid) {
         const amt = Number(item.amount || item.amt || 0);
@@ -845,18 +939,29 @@ function renderDeposits() {
     box.innerHTML = adminState.deposits.map(d => {
         const amt = Number(d.amount || d.amt || 0);
         const userLabel = d.name || d.uid || "Player";
+        const statusLower = String(d.status || "PENDING").toLowerCase();
+        const timeStr = d.createdAt ? new Date(d.createdAt).toLocaleString("en-IN", { hour12: true }) : "";
         return `
             <div class="req-item">
                 <div class="req-top">
                     <div>
-                        <div style="font-size:13.5px; font-weight:800;">${userLabel}</div>
-                        <div style="font-size:11.5px; color:var(--muted);">UTR: ${d.utr} • Status: <strong>${d.status}</strong></div>
+                        <div style="font-size:13.5px; font-weight:800;">
+                            ${userLabel}
+                            <span class="status-pill ${statusLower}">${d.status || "PENDING"}</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+                            UID: ${d.uid || "-"}${timeStr ? " • " + timeStr : ""}
+                        </div>
                     </div>
                     <div class="req-amt">+₹${amt}</div>
                 </div>
+                <div class="upi-pill">
+                    <span>UTR: <strong>${d.utr || "-"}</strong></span>
+                    <button type="button" class="copy-btn" onclick="copyText('${String(d.utr || "").replace(/'/g, "")}', 'UTR Copied')">Copy</button>
+                </div>
                 ${d.status === "PENDING" ? `
                     <div class="req-btns">
-                        <button type="button" class="btn-ok" onclick="handleDepositAction('${d.id}', 'APPROVED')">Approve</button>
+                        <button type="button" class="btn-ok" onclick="handleDepositAction('${d.id}', 'APPROVED')">Approve &amp; Credit</button>
                         <button type="button" class="btn-del" onclick="handleDepositAction('${d.id}', 'REJECTED')">Reject</button>
                     </div>
                 ` : ""}
@@ -869,7 +974,10 @@ async function handleWithdrawalAction(id, action) {
     const item = adminState.withdrawals.find(w => w.id === id);
     if (!item || item.status !== "PENDING") return;
 
-    await db.ref("withdrawalRequests/" + id).update({ status: action });
+    await db.ref("withdrawalRequests/" + id).update({
+        status: action,
+        processedAt: Date.now()
+    });
 
     if (action === "REJECTED" && item.uid) {
         const amt = Number(item.amount || item.amt || 0);
@@ -888,17 +996,22 @@ function renderWithdrawals() {
 
     box.innerHTML = adminState.withdrawals.map(w => {
         const amt = Number(w.amount || w.amt || 0);
+        const statusLower = String(w.status || "PENDING").toLowerCase();
         return `
             <div class="req-item">
                 <div class="req-top">
                     <div>
-                        <div style="font-size:13.5px; font-weight:800;">${w.ign || "Player"} <span style="color:var(--muted); font-weight:600;">(${w.uid || ""})</span></div>
-                        <div style="font-size:11.5px; color:var(--muted);">Status: <strong>${w.status}</strong></div>
+                        <div style="font-size:13.5px; font-weight:800;">
+                            ${w.ign || "Player"}
+                            <span class="status-pill ${statusLower}">${w.status || "PENDING"}</span>
+                        </div>
+                        <div style="font-size:11.5px; color:var(--muted);">${w.uid || ""}</div>
                     </div>
                     <div class="req-amt out">₹${amt}</div>
                 </div>
                 <div class="upi-pill">
-                    UPI ID: <strong>${w.upi || "Not Provided"}</strong>
+                    <span>UPI ID: <strong>${w.upi || "Not Provided"}</strong></span>
+                    <button type="button" class="copy-btn" onclick="copyText('${String(w.upi || "").replace(/'/g, "")}', 'UPI Copied')">Copy</button>
                 </div>
                 ${w.status === "PENDING" ? `
                     <div class="req-btns">
@@ -912,6 +1025,14 @@ function renderWithdrawals() {
 }
 
 function attachDBListeners() {
+    db.ref("settings/upiConfig").on("value", snap => {
+        const data = snap.val();
+        if (!data) return;
+        document.getElementById("upiIdInput").value = data.upiId || "";
+        document.getElementById("upiNameInput").value = data.payeeName || "Purple Arena";
+        document.getElementById("upiNoteInput").value = data.note || "Wallet Deposit";
+    });
+
     db.ref("settings/socialLinks").on("value", snap => {
         const data = snap.val();
         if (!data) return;
