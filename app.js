@@ -34,9 +34,11 @@ function getMatchPoster(m) {
 const state = {
     user: null,
     wallet: 0,
+    alertsEnabled: true,
     activeStatus: "UPCOMING",
     activeMode: "ALL",
     selectedMatchId: null,
+    selectedSeat: null,
     playerIgn: "",
     playerUid: "",
     matches: [],
@@ -50,17 +52,45 @@ const state = {
     },
     upiConfig: {
         upiId: "fbnanbspt@ptyes",
-        payeeName: "Purple Arena",
+        payeeName: "Royal Arena",
         note: "Wallet Deposit"
     }
 };
 
 function showToast(msg) {
     const t = document.getElementById("toastBox");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function syncAlertUI() {
+    const strip = document.getElementById("alertStrip");
+    const btn = document.getElementById("alertToggleBtn");
+    const txt = document.getElementById("alertStatusText");
+    if (strip) strip.classList.toggle("is-on", state.alertsEnabled);
+    if (btn) {
+        btn.textContent = state.alertsEnabled ? "ON" : "TURN ON";
+        btn.classList.toggle("is-on", state.alertsEnabled);
+    }
+    if (txt) {
+        txt.textContent = state.alertsEnabled
+            ? "Room ID & Password alerts are ON"
+            : "Turn on instant alerts for Room ID & Password";
+    }
+}
+
+async function toggleRoomAlerts() {
+    state.alertsEnabled = !state.alertsEnabled;
+    if (state.alertsEnabled && "Notification" in window && Notification.permission === "default") {
+        try {
+            await Notification.requestPermission();
+        } catch (_) {}
+    }
+    syncAlertUI();
+    showToast(state.alertsEnabled ? "Room ID & Password alerts ON" : "Room alerts OFF");
 }
 
 function applySocialLinks() {
@@ -144,7 +174,7 @@ function drawBrandLogo(canvas) {
     ctx.font = `900 ${Math.round(w * 0.35)}px Inter, Segoe UI, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("PA", w * 0.5, h * 0.53);
+    ctx.fillText("RA", w * 0.5, h * 0.53);
     ctx.restore();
 }
 
@@ -352,8 +382,10 @@ function renderAllCanvases() {
 }
 
 function syncWalletUI() {
-    document.getElementById("topWalletVal").textContent = state.wallet;
-    document.getElementById("walletBigVal").textContent = state.wallet;
+    const topVal = document.getElementById("topWalletVal");
+    const bigVal = document.getElementById("walletBigVal");
+    if (topVal) topVal.textContent = state.wallet;
+    if (bigVal) bigVal.textContent = state.wallet;
 }
 
 function switchView(viewName) {
@@ -370,6 +402,16 @@ function switchView(viewName) {
 
 function openAllTournaments() {
     switchView("tournaments");
+}
+
+function jumpToIdp(matchId) {
+    switchView("matches");
+    if (matchId) {
+        setTimeout(() => {
+            const el = document.getElementById("joined-card-" + matchId);
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 120);
+    }
 }
 
 function filterStatus(status, btn) {
@@ -395,6 +437,31 @@ function getBookedSeatsSet(matchId) {
     return set;
 }
 
+function getSlotConfig(match) {
+    const mode = String((match && match.mode) || "SOLO").toUpperCase().trim();
+    const rawTotal = Number(match && match.total);
+    if (mode === "DUO") {
+        const total = rawTotal > 0 ? rawTotal : 48;
+        const groups = Math.max(1, Math.ceil(total / 2));
+        return { mode, total, groupSize: 2, groups, labelPrefix: "Team" };
+    }
+    if (mode === "SQUAD") {
+        const total = rawTotal > 0 ? rawTotal : 48;
+        const groups = Math.max(1, Math.ceil(total / 4));
+        return { mode, total, groupSize: 4, groups, labelPrefix: "Squad" };
+    }
+    if (mode === "SOLO") {
+        const total = rawTotal > 0 ? rawTotal : 48;
+        return { mode, total, groupSize: 0, groups: 1, labelPrefix: "Slot" };
+    }
+    const total = rawTotal > 0 ? rawTotal : 2;
+    return { mode, total, groupSize: 0, groups: 1, labelPrefix: "Seat" };
+}
+
+function hasRoomIdp(m) {
+    return Boolean((m && String(m.roomId || "").trim()) || (m && String(m.roomPass || "").trim()));
+}
+
 function buildMatchCardHTML(m) {
     const bookedSeats = getBookedSeatsSet(m.id);
     const filledCount = Math.max(Number(m.filled || 0), bookedSeats.size);
@@ -405,6 +472,19 @@ function buildMatchCardHTML(m) {
     const pct = Math.min(100, Math.round((filledCount / Math.max(1, totalCount)) * 100));
     const entryLabel = Number(m.entry) === 0 ? "FREE" : `₹${m.entry}`;
     const posterSrc = getMatchPoster(m);
+
+    const isBrKill = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
+        Number(m.booyahPrize || 0) > 0 || Number(m.perKillPrize || 0) > 0;
+    const prizeBreakdownHTML = isBrKill
+        ? `<div class="prize-breakdown">
+                <span class="prize-chip">Booyah ₹${Number(m.booyahPrize || m.prize || 0)}</span>
+                <span class="prize-chip">Kill ₹${Number(m.perKillPrize || 0)}</span>
+           </div>`
+        : "";
+
+    const idpBadgeHTML = hasRoomIdp(m)
+        ? `<button type="button" class="idp-badge" onclick="jumpToIdp('${m.id}')">IDP</button>`
+        : "";
 
     let btnText = "JOIN NOW";
     let disabledAttr = "";
@@ -444,6 +524,8 @@ function buildMatchCardHTML(m) {
                     </div>
                 </div>
 
+                ${prizeBreakdownHTML}
+
                 <div class="match-meta">
                     <div><div class="meta-k">Map</div><div class="meta-v">${m.map || "Bermuda"}</div></div>
                     <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode || "SOLO"}</div></div>
@@ -454,9 +536,12 @@ function buildMatchCardHTML(m) {
 
                 <div class="match-foot">
                     <div class="entry-txt">Entry: <strong>${entryLabel}</strong></div>
-                    <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${m.id}')">
-                        ${btnText}
-                    </button>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        ${idpBadgeHTML}
+                        <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${m.id}')">
+                            ${btnText}
+                        </button>
+                    </div>
                 </div>
             </div>
         </article>
@@ -465,6 +550,7 @@ function buildMatchCardHTML(m) {
 
 function renderHomeMatches() {
     const box = document.getElementById("homeMatchList");
+    if (!box) return;
     const openMatches = state.matches.filter(m => m.status !== "COMPLETED");
     if (!openMatches.length) {
         box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No live or upcoming matches right now.</div>`;
@@ -475,6 +561,7 @@ function renderHomeMatches() {
 
 function renderAllTournaments() {
     const box = document.getElementById("allMatchesList");
+    if (!box) return;
     const list = state.matches.filter(m => {
         if ((m.status || "UPCOMING") !== state.activeStatus) return false;
         if (state.activeMode === "ALL") return true;
@@ -490,17 +577,88 @@ function renderAllTournaments() {
     box.innerHTML = list.map(buildMatchCardHTML).join("");
 }
 
-function populateSeatDropdown(match) {
-    const select = document.getElementById("seatSelect");
-    const total = Number(match.total || 2);
+function selectSeatBox(seatNum) {
+    state.selectedSeat = Number(seatNum);
+    const hiddenSelect = document.getElementById("seatSelect");
+    if (hiddenSelect) hiddenSelect.value = String(seatNum);
+
+    document.querySelectorAll("#seatBoxesContainer .seat-box").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.seat) === state.selectedSeat);
+    });
+}
+
+function renderSeatBoxes(match) {
+    const container = document.getElementById("seatBoxesContainer");
+    const hiddenSelect = document.getElementById("seatSelect");
+    const cfg = getSlotConfig(match);
     const taken = getBookedSeatsSet(match.id);
-    const options = [];
-    for (let seat = 1; seat <= total; seat++) {
-        if (!taken.has(seat)) {
-            options.push(`<option value="${seat}">Seat #${seat}</option>`);
-        }
+
+    const availableSeats = [];
+    for (let s = 1; s <= cfg.total; s++) {
+        if (!taken.has(s)) availableSeats.push(s);
     }
-    select.innerHTML = options.join("");
+
+    if (hiddenSelect) {
+        hiddenSelect.innerHTML = availableSeats
+            .map(s => `<option value="${s}">Seat #${s}</option>`)
+            .join("");
+        hiddenSelect.value = availableSeats.length ? String(availableSeats[0]) : "";
+    }
+
+    state.selectedSeat = availableSeats.length ? availableSeats[0] : null;
+    if (!container) return;
+
+    if (cfg.mode === "DUO" || cfg.mode === "SQUAD") {
+        const size = cfg.groupSize;
+        const gridCls = size === 2 ? "team-2" : "team-4";
+        let html = "";
+        for (let g = 0; g < cfg.groups; g++) {
+            const start = g * size + 1;
+            const end = Math.min(cfg.total, (g + 1) * size);
+            let boxes = "";
+            for (let s = start; s <= end; s++) {
+                const isBooked = taken.has(s);
+                const isSel = !isBooked && s === state.selectedSeat;
+                boxes += `
+                    <button type="button"
+                        class="seat-box ${isBooked ? "booked" : ""} ${isSel ? "selected" : ""}"
+                        data-seat="${s}"
+                        ${isBooked ? "disabled" : ""}
+                        onclick="selectSeatBox(${s})">
+                        ${isBooked ? `#${s} FULL` : `#${s}`}
+                    </button>
+                `;
+            }
+            html += `
+                <div class="slot-team-card">
+                    <div class="slot-team-title">${cfg.labelPrefix} ${g + 1}</div>
+                    <div class="slot-grid ${gridCls}">${boxes}</div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        return;
+    }
+
+    let boxes = "";
+    for (let s = 1; s <= cfg.total; s++) {
+        const isBooked = taken.has(s);
+        const isSel = !isBooked && s === state.selectedSeat;
+        boxes += `
+            <button type="button"
+                class="seat-box ${isBooked ? "booked" : ""} ${isSel ? "selected" : ""}"
+                data-seat="${s}"
+                ${isBooked ? "disabled" : ""}
+                onclick="selectSeatBox(${s})">
+                ${isBooked ? `#${s} FULL` : `#${s}`}
+            </button>
+        `;
+    }
+    container.innerHTML = `<div class="slot-grid">${boxes}</div>`;
+}
+
+function populateSeatDropdown(match) {
+    renderSeatBoxes(match);
 }
 
 function openJoinSheet(matchId) {
@@ -511,7 +669,7 @@ function openJoinSheet(matchId) {
     state.selectedMatchId = matchId;
     document.getElementById("sheetMatchTitle").textContent = m.title;
     document.getElementById("sheetMatchSub").textContent = `${m.mode} • Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry} • Prize ₹${m.prize}`;
-    populateSeatDropdown(m);
+    renderSeatBoxes(m);
     document.getElementById("ignInput").value = state.playerIgn;
     document.getElementById("uidInput").value = state.playerUid;
     document.getElementById("joinSheet").classList.add("open");
@@ -531,7 +689,8 @@ function backdropClose(e, id) {
 
 async function confirmJoinMatch() {
     if (!state.user) return;
-    const seat = Number(document.getElementById("seatSelect").value);
+    const hiddenVal = Number(document.getElementById("seatSelect")?.value || 0);
+    const seat = Number(state.selectedSeat || hiddenVal);
     const ign = document.getElementById("ignInput").value.trim();
     const uid = document.getElementById("uidInput").value.trim();
 
@@ -543,10 +702,40 @@ async function confirmJoinMatch() {
     const m = state.matches.find(x => x.id === state.selectedMatchId);
     if (!m) return;
 
+    if (state.joinedMap[m.id]) {
+        showToast("Aap is match mein already joined ho");
+        return;
+    }
+
+    const takenSeats = getBookedSeatsSet(m.id);
+    if (takenSeats.has(seat)) {
+        showToast(`Seat #${seat} already booked, doosri seat chuno`);
+        renderSeatBoxes(m);
+        return;
+    }
+
+    const entryFee = Math.max(0, Number(m.entry || 0));
     const btn = document.getElementById("confirmJoinBtn");
     btn.disabled = true;
 
+    let walletDeducted = false;
+
     try {
+        if (entryFee > 0) {
+            const walletRef = db.ref(`users/${state.user.uid}/wallet`);
+            const txResult = await walletRef.transaction(curr => {
+                const currentBal = Number(curr || 0);
+                if (currentBal < entryFee) return;
+                return currentBal - entryFee;
+            });
+
+            if (!txResult.committed) {
+                showToast(`Wallet balance kam hai (Entry ₹${entryFee})`);
+                return;
+            }
+            walletDeducted = true;
+        }
+
         const bookingData = {
             uid: state.user.uid,
             email: state.user.email || "",
@@ -554,6 +743,7 @@ async function confirmJoinMatch() {
             seat,
             ign,
             uidGame: uid,
+            entryPaid: entryFee,
             joinedAt: Date.now()
         };
 
@@ -564,15 +754,32 @@ async function confirmJoinMatch() {
             defaultUid: uid
         });
 
+        if (entryFee > 0) {
+            const txRef = db.ref(`walletTransactions/${state.user.uid}`).push();
+            await txRef.set({
+                id: txRef.key,
+                type: "ENTRY_FEE",
+                matchId: m.id,
+                title: m.title || "Match Entry",
+                amount: -entryFee,
+                createdAt: Date.now()
+            });
+        }
+
         await db.ref(`matches/${m.id}/filled`).transaction(curr => {
             const bookedCount = Object.keys(state.bookingsByMatch[m.id] || {}).length;
-            return Math.max(Number(curr || 0), bookedCount);
+            return Math.max(Number(curr || 0), bookedCount + 1);
         });
 
         closeSheet("joinSheet");
-        showToast(`Seat #${seat} booked for ${m.title}`);
+        showToast(entryFee > 0
+            ? `₹${entryFee} deducted • Seat #${seat} booked`
+            : `Seat #${seat} booked (FREE)`);
         switchView("matches");
     } catch (err) {
+        if (walletDeducted && entryFee > 0) {
+            await db.ref(`users/${state.user.uid}/wallet`).transaction(curr => Number(curr || 0) + entryFee).catch(() => {});
+        }
         showToast("Booking failed: " + (err.message || err));
     } finally {
         btn.disabled = false;
@@ -581,6 +788,7 @@ async function confirmJoinMatch() {
 
 function renderJoined() {
     const box = document.getElementById("joinedMatchesContainer");
+    if (!box) return;
     const myJoinedEntries = Object.values(state.joinedMap || {});
 
     if (!myJoinedEntries.length) {
@@ -598,10 +806,16 @@ function renderJoined() {
         const time = liveMatch.time || "Scheduled";
         const roomId = liveMatch.roomId ? liveMatch.roomId : "Not Released Yet";
         const roomPass = liveMatch.roomPass ? liveMatch.roomPass : "Not Released Yet";
+        const idpBtn = hasRoomIdp(liveMatch)
+            ? `<button type="button" class="idp-badge" onclick="jumpToIdp('${j.matchId}')">IDP</button>`
+            : "";
 
         return `
-            <div class="match-card">
-                <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
+            <div class="match-card" id="joined-card-${j.matchId}">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
+                    ${idpBtn}
+                </div>
                 <div class="match-name">${title}</div>
                 <div class="match-time" style="margin-bottom:10px;">
                     IGN: <strong>${j.ign}</strong> • FF UID: <strong>${j.uidGame}</strong>
@@ -696,8 +910,10 @@ function startRealtimeListeners(user) {
         state.wallet = Number(uData.wallet || 0);
         state.playerIgn = uData.defaultIgn || "";
         state.playerUid = uData.defaultUid || "";
-        document.getElementById("profIgn").textContent = state.playerIgn || "Not Set";
-        document.getElementById("profUid").textContent = state.playerUid || "Not Set";
+        const ignEl = document.getElementById("profIgn");
+        const uidEl = document.getElementById("profUid");
+        if (ignEl) ignEl.textContent = state.playerIgn || "Not Set";
+        if (uidEl) uidEl.textContent = state.playerUid || "Not Set";
         syncWalletUI();
     });
 
@@ -706,7 +922,7 @@ function startRealtimeListeners(user) {
         if (cfg && cfg.upiId) {
             state.upiConfig = {
                 upiId: cfg.upiId,
-                payeeName: cfg.payeeName || "Purple Arena",
+                payeeName: cfg.payeeName || "Royal Arena",
                 note: cfg.note || "Wallet Deposit"
             };
             const upiText = document.getElementById("qrUpiText");
@@ -837,4 +1053,5 @@ function startRealtimeListeners(user) {
 })();
 
 renderAllCanvases();
+syncAlertUI();
 syncWalletUI();
