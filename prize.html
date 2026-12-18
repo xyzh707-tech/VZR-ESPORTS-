@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Prize Distribution | Royal Arena</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.prize-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(126, 34, 206, 0.28), rgba(250, 204, 21, 0.10));
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    margin-bottom: 14px;
+}
+.prize-hero-title {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #fff;
+}
+.prize-hero-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.prize-mode-pill {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.player-prize-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 13px;
+    margin-bottom: 11px;
+}
+.player-prize-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.player-ign {
+    font-size: 14.5px;
+    font-weight: 800;
+}
+.player-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.paid-tag {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: rgba(52, 211, 153, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: var(--ok);
+    white-space: nowrap;
+}
+.prize-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.prize-mini-box {
+    padding: 8px;
+    border-radius: 12px;
+    background: rgba(9, 5, 18, 0.72);
+    border: 1px solid rgba(192, 132, 252, 0.16);
+}
+.prize-mini-box label {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 700;
+}
+.prize-mini-box input[type="number"] {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #090512;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+.booyah-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 4px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    cursor: pointer;
+}
+.prize-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.calc-total {
+    font-size: 13px;
+    color: var(--muted);
+}
+.calc-total strong {
+    color: var(--gold);
+    font-size: 15px;
+}
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+    <!-- Top Bar with Left Back Button -->
+    <header class="topbar">
+        <div class="brand-left">
+            <a class="page-back-btn" href="home.html" aria-label="Back to Home">&lt;</a>
+            <canvas id="brandCanvas" class="canvas-logo" width="76" height="76"></canvas>
+            <div class="brand-name">ROYAL <span>PRIZE</span></div>
+        </div>
+        <div class="top-actions">
+            <button type="button" class="wallet-chip" onclick="window.location.href='home.html'">
+                <span>₹</span>
+                <span id="topWalletVal">0</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="prize-hero">
+        <div>
+            <div class="prize-hero-title">Winner &amp; BR Prize Payout</div>
+            <div class="prize-hero-sub">Booyah + Per Kill (BR) ya direct winning wallet credit</div>
+        </div>
+        <span class="prize-mode-pill" id="prizeModeBadge">POOL</span>
+    </div>
+
+    <!-- Match Selector & BR Prize Config -->
+    <div class="info-card">
+        <div class="field">
+            <label for="prizeMatchSelect">Select Match</label>
+            <select id="prizeMatchSelect" onchange="onSelectPrizeMatch()"></select>
+        </div>
+
+        <div class="row-2" style="margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+                <label for="prizeTypeSelect">Prize Mode</label>
+                <select id="prizeTypeSelect" onchange="onPrizeConfigChange()">
+                    <option value="POOL">Winning Pool (CS / Match)</option>
+                    <option value="BR_KILL">BR (Booyah + Per Kill)</option>
+                </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+                <label for="booyahPrizeInput">Booyah Prize (₹)</label>
+                <input type="number" id="booyahPrizeInput" min="0" value="0" oninput="recalcAllRows()">
+            </div>
+        </div>
+
+        <div class="row-2">
+            <div class="field" style="margin-bottom:0;">
+                <label for="perKillPrizeInput">Per Kill Prize (₹)</label>
+                <input type="number" id="perKillPrizeInput" min="0" value="0" oninput="recalcAllRows()">
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+                <button type="button" class="btn-sec" style="width:100%;" onclick="saveMatchPrizeConfig()">Save BR Rules</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sec-head">
+        <h2 class="sec-title">Booked Players</h2>
+        <span style="font-size:12px; color:var(--muted);" id="bookedCountLabel">0 players</span>
+    </div>
+
+    <div id="prizePlayersList"></div>
+
+    <div class="sec-head">
+        <h2 class="sec-title">Payout History</h2>
+    </div>
+    <div id="payoutHistoryList"></div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="app.js"></script>
+<script>
+const prizeState = {
+    matches: [],
+    bookings: {},
+    payouts: {},
+    selectedMatchId: null,
+    rowInputs: {}
+};
+
+function getCurrentMatch() {
+    return prizeState.matches.find(m => m.id === prizeState.selectedMatchId) || null;
+}
+
+function syncPrizeModeBadge() {
+    const mode = document.getElementById("prizeTypeSelect").value;
+    const badge = document.getElementById("prizeModeBadge");
+    if (badge) {
+        badge.textContent = mode === "BR_KILL" ? "BR • BOOYAH + KILL" : "POOL / WINNER";
+    }
+}
+
+function onPrizeConfigChange() {
+    syncPrizeModeBadge();
+    recalcAllRows();
+}
+
+async function saveMatchPrizeConfig() {
+    const m = getCurrentMatch();
+    if (!m) return;
+    const prizeType = document.getElementById("prizeTypeSelect").value;
+    const booyahPrize = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
+    const perKillPrize = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
+
+    try {
+        await db.ref(`matches/${m.id}`).update({
+            prizeType,
+            booyahPrize,
+            perKillPrize
+        });
+        showToast("BR prize rules saved");
+    } catch (err) {
+        showToast("Save failed: " + (err.message || err));
+    }
+}
+
+function computeRowAmount(uid, existingPrize) {
+    const mode = document.getElementById("prizeTypeSelect").value;
+    const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
+    const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
+    const inp = prizeState.rowInputs[uid] || {
+        booyah: false,
+        kills: 0,
+        customAmount: existingPrize || 0
+    };
+
+    if (mode === "BR_KILL") {
+        return (inp.booyah ? booyahRate : 0) + (Math.max(0, Number(inp.kills || 0)) * killRate);
+    }
+    return Math.max(0, Number(inp.customAmount || 0));
+}
+
+function recalcAllRows() {
+    const m = getCurrentMatch();
+    if (!m) return;
+    const matchBookings = prizeState.bookings[m.id] || {};
+    const matchPayouts = prizeState.payouts[m.id] || {};
+
+    Object.keys(matchBookings).forEach(uid => {
+        const totalEl = document.getElementById("calc-" + uid);
+        const amtInput = document.getElementById("amt-" + uid);
+        const amt = computeRowAmount(uid, matchPayouts[uid]?.amount);
+        if (totalEl) totalEl.textContent = "₹" + amt;
+        if (amtInput && document.getElementById("prizeTypeSelect").value === "BR_KILL") {
+            amtInput.value = String(amt);
+        }
+    });
+}
+
+function onRowInputChange(uid) {
+    const bEl = document.getElementById("booyah-" + uid);
+    const kEl = document.getElementById("kills-" + uid);
+    const aEl = document.getElementById("amt-" + uid);
+
+    prizeState.rowInputs[uid] = {
+        booyah: Boolean(bEl && bEl.checked),
+        kills: Math.max(0, Number(kEl && kEl.value || 0)),
+        customAmount: Math.max(0, Number(aEl && aEl.value || 0))
+    };
+    recalcAllRows();
+}
+
+function renderPrizePlayers() {
+    const box = document.getElementById("prizePlayersList");
+    const countEl = document.getElementById("bookedCountLabel");
+    const m = getCurrentMatch();
+
+    if (!m) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No match selected.</div>`;
+        if (countEl) countEl.textContent = "0 players";
+        return;
+    }
+
+    const bookingsObj = prizeState.bookings[m.id] || {};
+    const payoutsObj = prizeState.payouts[m.id] || {};
+    const players = Object.values(bookingsObj).sort((a, b) => Number(a.seat || 0) - Number(b.seat || 0));
+
+    if (countEl) countEl.textContent = `${players.length} players`;
+
+    if (!players.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Is match mein abhi kisi player ne slot book nahi kiya hai.</div>`;
+        return;
+    }
+
+    const isBr = document.getElementById("prizeTypeSelect").value === "BR_KILL";
+
+    box.innerHTML = players.map(p => {
+        const uid = p.uid;
+        const paid = payoutsObj[uid];
+        const prevInp = prizeState.rowInputs[uid] || {
+            booyah: Boolean(paid && paid.booyah),
+            kills: Number(paid && paid.kills || 0),
+            customAmount: Number(paid && paid.amount || m.prize || 0)
+        };
+        prizeState.rowInputs[uid] = prevInp;
+
+        const amt = computeRowAmount(uid, paid?.amount);
+
+        const controlsHTML = isBr
+            ? `<div class="prize-controls">
+                    <div class="prize-mini-box">
+                        <label>Booyah</label>
+                        <label class="booyah-check">
+                            <input type="checkbox" id="booyah-${uid}" ${prevInp.booyah ? "checked" : ""} onchange="onRowInputChange('${uid}')">
+                            <span>WIN</span>
+                        </label>
+                    </div>
+                    <div class="prize-mini-box">
+                        <label for="kills-${uid}">Kills</label>
+                        <input type="number" id="kills-${uid}" min="0" value="${prevInp.kills}" oninput="onRowInputChange('${uid}')">
+                    </div>
+                    <div class="prize-mini-box">
+                        <label for="amt-${uid}">Total (₹)</label>
+                        <input type="number" id="amt-${uid}" min="0" value="${amt}" readonly>
+                    </div>
+               </div>`
+            : `<div class="prize-controls" style="grid-template-columns:1fr;">
+                    <div class="prize-mini-box">
+                        <label for="amt-${uid}">Winning Prize Amount (₹)</label>
+                        <input type="number" id="amt-${uid}" min="0" value="${prevInp.customAmount}" oninput="onRowInputChange('${uid}')">
+                    </div>
+               </div>`;
+
+        return `
+            <div class="player-prize-card">
+                <div class="player-prize-top">
+                    <div>
+                        <div class="player-ign">${p.ign || "Player"} <span class="mode-pill">Seat #${p.seat || "-"}</span></div>
+                        <div class="player-meta">FF UID: <strong>${p.uidGame || "-"}</strong> • Acc: ${uid.slice(0, 8)}...</div>
+                    </div>
+                    ${paid ? `<span class="paid-tag">PAID ₹${Number(paid.amount || 0)}</span>` : ""}
+                </div>
+
+                ${controlsHTML}
+
+                <div class="prize-foot">
+                    <div class="calc-total">Payout: <strong id="calc-${uid}">₹${amt}</strong></div>
+                    <button type="button" class="join-btn" id="paybtn-${uid}" onclick="sendPrizeToPlayer('${uid}')">
+                        ${paid ? "Send Extra" : "Send Prize"}
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+async function sendPrizeToPlayer(uid) {
+    const m = getCurrentMatch();
+    if (!m || !state.user) return;
+
+    const booking = (prizeState.bookings[m.id] || {})[uid];
+    if (!booking) {
+        showToast("Player booking not found");
+        return;
+    }
+
+    const mode = document.getElementById("prizeTypeSelect").value;
+    const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
+    const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
+    const inp = prizeState.rowInputs[uid] || { booyah: false, kills: 0, customAmount: 0 };
+    const amount = computeRowAmount(uid, 0);
+
+    if (!amount || amount <= 0) {
+        showToast("Valid prize amount enter karo");
+        return;
+    }
+
+    const btn = document.getElementById("paybtn-" + uid);
+    if (btn) btn.disabled = true;
+
+    try {
+        await db.ref(`users/${uid}/wallet`).transaction(curr => Number(curr || 0) + amount);
+
+        const txRef = db.ref(`walletTransactions/${uid}`).push();
+        await txRef.set({
+            id: txRef.key,
+            type: "PRIZE_PAYOUT",
+            matchId: m.id,
+            title: m.title || "Match Prize",
+            prizeMode: mode,
+            booyah: mode === "BR_KILL" ? inp.booyah : false,
+            kills: mode === "BR_KILL" ? inp.kills : 0,
+            amount,
+            createdAt: Date.now()
+        });
+
+        await db.ref(`prizePayouts/${m.id}/${uid}`).transaction(curr => {
+            const prev = curr || {};
+            return {
+                uid,
+                ign: booking.ign || "Player",
+                seat: booking.seat || "-",
+                prizeMode: mode,
+                booyah: mode === "BR_KILL" ? (prev.booyah || inp.booyah) : false,
+                kills: mode === "BR_KILL" ? Math.max(Number(prev.kills || 0), Number(inp.kills || 0)) : 0,
+                booyahRate,
+                killRate,
+                amount: Number(prev.amount || 0) + amount,
+                lastAdded: amount,
+                paidBy: state.user.uid,
+                updatedAt: Date.now()
+            };
+        });
+
+        showToast(`₹${amount} credited to ${booking.ign || "Player"}`);
+    } catch (err) {
+        showToast("Payout failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function renderPayoutHistory() {
+    const box = document.getElementById("payoutHistoryList");
+    const m = getCurrentMatch();
+    if (!box || !m) return;
+
+    const list = Object.values(prizeState.payouts[m.id] || {})
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    if (!list.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Is match ke liye abhi koi payout nahi hua hai.</div>`;
+        return;
+    }
+
+    box.innerHTML = list.map(p => `
+        <div class="winner-card">
+            <div>
+                <div style="font-weight:800;">${p.ign || "Player"} <span style="color:var(--muted); font-weight:600;">• Seat #${p.seat || "-"}</span></div>
+                <div style="font-size:11px; color:var(--muted);">
+                    ${p.prizeMode === "BR_KILL"
+                        ? `${p.booyah ? "Booyah + " : ""}${Number(p.kills || 0)} Kills`
+                        : "Winner Pool"}
+                </div>
+            </div>
+            <div class="winner-amt">+₹${Number(p.amount || 0)}</div>
+        </div>
+    `).join("");
+}
+
+function populateMatchDropdown() {
+    const sel = document.getElementById("prizeMatchSelect");
+    if (!sel) return;
+
+    if (!prizeState.matches.length) {
+        sel.innerHTML = `<option value="">No matches available</option>`;
+        return;
+    }
+
+    if (!prizeState.selectedMatchId || !prizeState.matches.some(m => m.id === prizeState.selectedMatchId)) {
+        prizeState.selectedMatchId = prizeState.matches[0].id;
+    }
+
+    sel.innerHTML = prizeState.matches.map(m =>
+        `<option value="${m.id}" ${m.id === prizeState.selectedMatchId ? "selected" : ""}>${m.title || m.id} (${m.mode || "SOLO"})</option>`
+    ).join("");
+
+    applyMatchConfigToInputs();
+}
+
+function applyMatchConfigToInputs() {
+    const m = getCurrentMatch();
+    if (!m) return;
+
+    const isBr = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
+        String(m.mode || "").toUpperCase() === "SOLO" ||
+        String(m.mode || "").toUpperCase() === "DUO" ||
+        String(m.mode || "").toUpperCase() === "SQUAD";
+
+    const typeSel = document.getElementById("prizeTypeSelect");
+    const booyahInp = document.getElementById("booyahPrizeInput");
+    const killInp = document.getElementById("perKillPrizeInput");
+
+    if (typeSel) typeSel.value = m.prizeType ? String(m.prizeType).toUpperCase() : (isBr ? "BR_KILL" : "POOL");
+    if (booyahInp) booyahInp.value = String(Number(m.booyahPrize || m.prize || 0));
+    if (killInp) killInp.value = String(Number(m.perKillPrize || 0));
+
+    syncPrizeModeBadge();
+    renderPrizePlayers();
+    renderPayoutHistory();
+}
+
+function onSelectPrizeMatch() {
+    const sel = document.getElementById("prizeMatchSelect");
+    prizeState.selectedMatchId = sel ? sel.value : null;
+    prizeState.rowInputs = {};
+    applyMatchConfigToInputs();
+}
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+    state.user = user;
+
+    db.ref(`users/${user.uid}/wallet`).on("value", snap => {
+        state.wallet = Number(snap.val() || 0);
+        const topVal = document.getElementById("topWalletVal");
+        if (topVal) topVal.textContent = state.wallet;
+    });
+
+    db.ref("matches").on("value", snap => {
+        const val = snap.val() || {};
+        prizeState.matches = Object.keys(val).map(id => ({ id, ...val[id] })).reverse();
+        populateMatchDropdown();
+    });
+
+    db.ref("bookings").on("value", snap => {
+        prizeState.bookings = snap.val() || {};
+        renderPrizePlayers();
+    });
+
+    db.ref("prizePayouts").on("value", snap => {
+        prizeState.payouts = snap.val() || {};
+        renderPrizePlayers();
+        renderPayoutHistory();
+    });
+});
+
+drawBrandLogo(document.getElementById("brandCanvas"));
+</script>
+</body>
+</html>
