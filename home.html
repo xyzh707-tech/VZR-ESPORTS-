@@ -7,153 +7,113 @@
 <link rel="stylesheet" href="style.css">
 <style>
 .dep-sheet {
-    max-height: 88dvh;
+    max-height: 90dvh;
     overflow-y: auto;
-    background:
-        radial-gradient(circle at 85% 0%, rgba(168, 85, 247, 0.24), transparent 48%),
-        #120a24;
-    border-top: 1px solid rgba(216, 180, 254, 0.42);
+    background: #100920;
+    border-top: 1px solid rgba(216, 180, 254, 0.32);
 }
-.dep-pills {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-}
-.dep-pill {
-    padding: 8px 6px;
-    border-radius: 11px;
-    border: 1px solid rgba(216, 180, 254, 0.25);
-    background: rgba(34, 20, 62, 0.72);
-    color: var(--neon);
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.dep-pill.active,
-.dep-pill:active {
-    background: linear-gradient(135deg, #7e22ce, #a855f7);
-    border-color: #f0abfc;
-    color: #fff;
-}
-.qr-panel {
+.qr-stage {
     display: none;
-    margin: 12px 0 14px;
-    padding: 16px 14px;
+    margin: 14px 0;
+    padding: 18px 14px;
     border-radius: 18px;
-    background: linear-gradient(180deg, rgba(28, 15, 56, 0.92), rgba(10, 6, 20, 0.95));
-    border: 1px solid rgba(216, 180, 254, 0.34);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px rgba(0, 0, 0, 0.45);
+    background: rgba(20, 11, 40, 0.96);
+    border: 1px solid rgba(216, 180, 254, 0.24);
     text-align: center;
 }
-.qr-panel.open {
+.qr-stage.open {
     display: block;
 }
-.qr-loader {
+.qr-loading {
     display: none;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 24px 10px;
-    color: var(--neon);
-    font-size: 12.5px;
-    font-weight: 700;
+    gap: 12px;
+    padding: 28px 8px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
 }
-.qr-loader.show {
+.qr-loading.show {
     display: flex;
 }
-.qr-spinner {
-    width: 38px;
-    height: 38px;
+.qr-ring {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    border: 3px solid rgba(216, 180, 254, 0.18);
-    border-top-color: #e879f9;
-    border-right-color: #34d399;
-    animation: qrSpin 0.78s linear infinite;
+    border: 3px solid rgba(216, 180, 254, 0.16);
+    border-top-color: #c084fc;
+    animation: spinQr 0.75s linear infinite;
 }
-@keyframes qrSpin {
+@keyframes spinQr {
     to { transform: rotate(360deg); }
 }
-.qr-box-wrap {
+.qr-ready {
     display: none;
     flex-direction: column;
     align-items: center;
     gap: 12px;
 }
-.qr-box-wrap.show {
+.qr-ready.show {
     display: flex;
 }
-.qr-frame {
+.qr-card {
     padding: 12px;
-    border-radius: 16px;
+    border-radius: 14px;
     background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.22), 0 12px 28px rgba(0, 0, 0, 0.5);
 }
-.qr-amt-badge {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: rgba(52, 211, 153, 0.14);
-    border: 1px solid rgba(52, 211, 153, 0.35);
-    color: #34d399;
-    font-size: 12px;
+.qr-amt-line {
+    font-size: 14px;
     font-weight: 800;
+    color: #fff;
 }
-.upi-copy-bar {
+.upi-row {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 9px 12px;
+    gap: 10px;
+    padding: 10px 12px;
     border-radius: 12px;
     background: rgba(7, 4, 15, 0.85);
-    border: 1px solid rgba(216, 180, 254, 0.24);
-    font-size: 12px;
+    border: 1px solid rgba(216, 180, 254, 0.18);
+    font-size: 12.5px;
+    color: var(--neon);
 }
-.upi-copy-bar strong {
-    color: #fff;
-    letter-spacing: 0.2px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.upi-copy-btn {
+.upi-copy {
     padding: 5px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(216, 180, 254, 0.4);
-    background: rgba(147, 51, 234, 0.28);
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    background: rgba(147, 51, 234, 0.25);
     color: #fff;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     cursor: pointer;
-    flex-shrink: 0;
 }
-.upi-apps-grid {
+.pay-apps-2 {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 7px;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
-.upi-app-btn {
+.pay-app-card {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 9px 4px;
-    border-radius: 12px;
-    border: 1px solid rgba(216, 180, 254, 0.24);
-    background: rgba(34, 20, 62, 0.85);
+    gap: 9px;
+    padding: 11px 12px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
     color: #fff;
-    font-size: 10.5px;
-    font-weight: 800;
+    font-size: 13px;
+    font-weight: 700;
     text-decoration: none;
 }
-.upi-app-btn span.dot-c {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+.pay-app-card svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
 }
 </style>
 </head>
@@ -424,64 +384,64 @@
     </div>
 </div>
 
-<!-- DEPOSIT SHEET (Clean Premium QR Flow) -->
+<!-- DEPOSIT SHEET -->
 <div class="sheet-backdrop" id="depositSheet" onclick="backdropClose(event, 'depositSheet')">
     <div class="sheet dep-sheet">
         <div class="sheet-head">
             <div>
                 <div class="sheet-title">Add Money</div>
-                <div class="sheet-sub" style="margin-bottom:0;">Enter amount to generate UPI QR</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Enter amount &amp; confirm</div>
             </div>
             <button type="button" class="sheet-close-btn" onclick="closeSheet('depositSheet')" aria-label="Close">×</button>
         </div>
 
-        <div class="dep-pills">
-            <button type="button" class="dep-pill" onclick="pickDepositAmount(20, this)">₹20</button>
-            <button type="button" class="dep-pill" onclick="pickDepositAmount(50, this)">₹50</button>
-            <button type="button" class="dep-pill" onclick="pickDepositAmount(100, this)">₹100</button>
-            <button type="button" class="dep-pill" onclick="pickDepositAmount(200, this)">₹200</button>
-        </div>
-
         <div class="field">
             <label for="depAmount">Amount (₹)</label>
-            <input type="number" id="depAmount" min="10" placeholder="Enter amount (min ₹10)">
+            <input type="number" id="depAmount" min="10" placeholder="e.g. 50">
         </div>
 
-        <button type="button" class="btn-pri" id="generateQrBtn" onclick="startDepositQrGeneration()">Confirm &amp; Generate QR</button>
+        <button type="button" class="btn-pri" id="generateQrBtn" onclick="startDepositQrGeneration()">Confirm</button>
 
-        <div class="qr-panel" id="depositQrPanel">
-            <div class="qr-loader" id="qrLoader">
-                <div class="qr-spinner"></div>
-                <span id="qrLoaderText">Generating secure UPI QR...</span>
+        <div class="qr-stage" id="depositQrStage">
+            <div class="qr-loading" id="qrLoader">
+                <div class="qr-ring"></div>
+                <span>Generating QR...</span>
             </div>
 
-            <div class="qr-box-wrap" id="qrBoxWrap">
-                <div class="qr-amt-badge" id="qrAmtText">PAY ₹0</div>
-                <div class="qr-frame" id="depositQrBox"></div>
+            <div class="qr-ready" id="qrBoxWrap">
+                <div class="qr-amt-line" id="qrAmtText">₹0</div>
+                <div class="qr-card" id="depositQrBox"></div>
 
-                <div class="upi-copy-bar">
-                    <strong id="qrUpiText">fbnanbspt@ptyes</strong>
-                    <button type="button" class="upi-copy-btn" onclick="copyDepositUpi()">Copy</button>
+                <div class="upi-row">
+                    <span id="qrUpiText">fbnanbspt@ptyes</span>
+                    <button type="button" class="upi-copy" onclick="copyDepositUpi()">Copy</button>
                 </div>
 
-                <div class="upi-apps-grid">
-                    <a id="upiAppGpay" class="upi-app-btn" href="#"><span class="dot-c" style="background:#34d399;"></span>GPay</a>
-                    <a id="upiAppPhonepe" class="upi-app-btn" href="#"><span class="dot-c" style="background:#a855f7;"></span>PhonePe</a>
-                    <a id="upiAppPaytm" class="upi-app-btn" href="#"><span class="dot-c" style="background:#38bdf8;"></span>Paytm</a>
-                    <a id="upiPayLink" class="upi-app-btn" href="#"><span class="dot-c" style="background:#f472b6;"></span>UPI App</a>
+                <div class="pay-apps-2">
+                    <a id="upiAppPaytm" class="pay-app-card" href="#">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect width="24" height="24" rx="6" fill="#00BAF2"/>
+                            <path d="M6.2 15.6V8.4h3.5c1.8 0 2.9.9 2.9 2.3 0 1.5-1.1 2.4-2.9 2.4H8.2v2.5H6.2zm2-4.2h1.3c.8 0 1.2-.3 1.2-.9 0-.6-.4-.9-1.2-.9H8.2v1.8zm6.7 4.4c-.9 0-1.6-.4-1.9-1.1v1h-1.8v-4.6h1.8v2.5c0 .7.4 1.1 1 1.1.6 0 1-.4 1-1.1v-2.5h1.8v4.6h-1.7v-.9c-.3.7-1 1.1-1.4 1.1z" fill="#fff"/>
+                        </svg>
+                        <span>Paytm</span>
+                    </a>
+                    <a id="upiAppPhonepe" class="pay-app-card" href="#">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect width="24" height="24" rx="6" fill="#5F259F"/>
+                            <path d="M12.7 5.2c-.8 0-1.5.5-1.8 1.2L9.8 9.2H8.2v1.7h1.1l-.9 5.6c-.2 1.2.6 2.3 1.8 2.3h2.1v-1.8h-1.7c-.4 0-.7-.3-.6-.7l.8-5.4h2.5V9.2h-2.2l.7-1.9c.1-.3.4-.5.8-.5h1.2V5.2h-2z" fill="#fff"/>
+                        </svg>
+                        <span>PhonePe</span>
+                    </a>
                 </div>
             </div>
         </div>
 
         <div class="field">
-            <label for="depUtr">UTR / Reference Number</label>
-            <input type="text" id="depUtr" inputmode="numeric" placeholder="Enter 12-digit UTR after payment">
+            <label for="depUtr">UTR Number</label>
+            <input type="text" id="depUtr" inputmode="numeric" placeholder="12-digit UTR">
         </div>
 
-        <div class="row-2" style="margin-top:14px;">
-            <button type="button" class="btn-sec" onclick="closeSheet('depositSheet')">Cancel</button>
-            <button type="button" class="btn-pri" onclick="submitDepositRequest()">Submit UTR</button>
-        </div>
+        <button type="button" class="btn-pri" onclick="submitDepositRequest()">Submit</button>
     </div>
 </div>
 
@@ -523,18 +483,11 @@ function getActiveDepositUpi() {
     return cfg || DEPOSIT_UPI_ID;
 }
 
-function pickDepositAmount(amt, btn) {
-    const input = document.getElementById("depAmount");
-    if (input) input.value = amt;
-    document.querySelectorAll(".dep-pill").forEach(p => p.classList.remove("active"));
-    if (btn) btn.classList.add("active");
-}
-
 function copyDepositUpi() {
     const upi = getActiveDepositUpi();
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(upi)
-            .then(() => showToast("UPI copied: " + upi))
+            .then(() => showToast("UPI copied"))
             .catch(() => showToast(upi));
     } else {
         showToast(upi);
@@ -546,15 +499,14 @@ function renderDepositQr(amt) {
     const payee = (window.state && state.upiConfig && state.upiConfig.payeeName) ? state.upiConfig.payeeName : "Purple Arena";
     const note = (window.state && state.upiConfig && state.upiConfig.note) ? state.upiConfig.note : "Wallet Deposit";
     const params = `pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(note)}`;
-    const upiUrl = `upi://pay?${params}`;
 
     const box = document.getElementById("depositQrBox");
     box.innerHTML = "";
     if (typeof QRCode !== "undefined") {
         new QRCode(box, {
-            text: upiUrl,
-            width: 172,
-            height: 172,
+            text: `upi://pay?${params}`,
+            width: 176,
+            height: 176,
             colorDark: "#07050d",
             colorLight: "#ffffff",
             correctLevel: QRCode.CorrectLevel.M
@@ -562,16 +514,12 @@ function renderDepositQr(amt) {
     }
 
     document.getElementById("qrUpiText").textContent = upi;
-    document.getElementById("qrAmtText").textContent = "PAY ₹" + amt;
+    document.getElementById("qrAmtText").textContent = "Pay ₹" + amt;
 
-    const setHref = (id, url) => {
-        const el = document.getElementById(id);
-        if (el) el.href = url;
-    };
-    setHref("upiPayLink", upiUrl);
-    setHref("upiAppGpay", `tez://upi/pay?${params}`);
-    setHref("upiAppPhonepe", `phonepe://pay?${params}`);
-    setHref("upiAppPaytm", `paytmmp://pay?${params}`);
+    const paytm = document.getElementById("upiAppPaytm");
+    const phonepe = document.getElementById("upiAppPhonepe");
+    if (paytm) paytm.href = `paytmmp://pay?${params}`;
+    if (phonepe) phonepe.href = `phonepe://pay?${params}`;
 
     document.getElementById("qrLoader").classList.remove("show");
     document.getElementById("qrBoxWrap").classList.add("show");
@@ -581,22 +529,20 @@ function startDepositQrGeneration() {
     const amtInput = document.getElementById("depAmount");
     const amt = Number(amtInput && amtInput.value);
     if (!amt || amt < 10) {
-        showToast("Minimum ₹10 amount enter karo");
+        showToast("Enter amount (min ₹10)");
         return;
     }
 
     const btn = document.getElementById("generateQrBtn");
-    const panel = document.getElementById("depositQrPanel");
+    const stage = document.getElementById("depositQrStage");
     const loader = document.getElementById("qrLoader");
     const wrap = document.getElementById("qrBoxWrap");
-    const loaderText = document.getElementById("qrLoaderText");
 
     clearTimeout(_qrTimer);
     if (btn) btn.disabled = true;
-    panel.classList.add("open");
+    stage.classList.add("open");
     wrap.classList.remove("show");
     loader.classList.add("show");
-    if (loaderText) loaderText.textContent = "Generating UPI QR...";
 
     _qrTimer = setTimeout(() => {
         renderDepositQr(amt);
@@ -607,9 +553,12 @@ function startDepositQrGeneration() {
 const _origOpenDepositSheet = window.openDepositSheet;
 window.openDepositSheet = function () {
     if (typeof _origOpenDepositSheet === "function") _origOpenDepositSheet();
-    document.querySelectorAll(".dep-pill").forEach(p => p.classList.remove("active"));
-    const panel = document.getElementById("depositQrPanel");
-    if (panel) panel.classList.remove("open");
+    const stage = document.getElementById("depositQrStage");
+    const loader = document.getElementById("qrLoader");
+    const wrap = document.getElementById("qrBoxWrap");
+    if (stage) stage.classList.remove("open");
+    if (loader) loader.classList.remove("show");
+    if (wrap) wrap.classList.remove("show");
 };
 
 auth.onAuthStateChanged((user) => {
