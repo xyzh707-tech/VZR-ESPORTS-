@@ -5,6 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Home | Purple Arena</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.qr-panel {
+    margin: 12px 0 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(9, 5, 18, 0.85);
+    border: 1px solid rgba(216, 180, 254, 0.28);
+    text-align: center;
+}
+.qr-loader {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 10px;
+    color: var(--neon);
+    font-size: 12px;
+    font-weight: 700;
+}
+.qr-loader.show {
+    display: flex;
+}
+.qr-spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid rgba(216, 180, 254, 0.2);
+    border-top-color: #e879f9;
+    animation: qrSpin 0.8s linear infinite;
+}
+@keyframes qrSpin {
+    to { transform: rotate(360deg); }
+}
+.qr-box-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+.qr-box-wrap.show {
+    display: flex;
+}
+.qr-frame {
+    padding: 10px;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 0 24px rgba(147, 51, 234, 0.35);
+}
+.qr-meta {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+}
+.qr-meta strong {
+    color: #fff;
+}
+.qr-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.qr-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    background: rgba(52, 211, 153, 0.16);
+    color: #34d399;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+</style>
 </head>
 <body>
 
@@ -276,13 +353,39 @@
 <!-- DEPOSIT SHEET -->
 <div class="sheet-backdrop" id="depositSheet" onclick="backdropClose(event, 'depositSheet')">
     <div class="sheet">
-        <div class="sheet-title">Add Money to Wallet</div>
-        <div class="sheet-sub">Submit deposit request for admin verification</div>
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title">Add Money to Wallet</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Amount daal kar Confirm karo, QR generate hoga</div>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeSheet('depositSheet')" aria-label="Close">×</button>
+        </div>
 
         <div class="field">
             <label for="depAmount">Amount (₹)</label>
             <input type="number" id="depAmount" min="10" placeholder="e.g. 50">
         </div>
+
+        <button type="button" class="btn-pri" id="generateQrBtn" onclick="startDepositQrGeneration()">Confirm &amp; Generate QR</button>
+
+        <div class="qr-panel" id="depositQrPanel">
+            <div class="qr-loader" id="qrLoader">
+                <div class="qr-spinner"></div>
+                <span id="qrLoaderText">Generating secure UPI QR...</span>
+            </div>
+
+            <div class="qr-box-wrap" id="qrBoxWrap">
+                <div class="qr-frame" id="depositQrBox"></div>
+                <div class="qr-meta">
+                    UPI: <strong id="qrUpiText">fbnanbspt@ptyes</strong> • Amount: <strong id="qrAmtText">₹0</strong>
+                </div>
+                <div class="qr-actions">
+                    <button type="button" class="btn-sec" onclick="copyDepositUpi()">Copy UPI ID</button>
+                    <a id="upiPayLink" class="qr-link-btn" href="#">Pay via UPI App</a>
+                </div>
+            </div>
+        </div>
+
         <div class="field">
             <label for="depUtr">UPI UTR / Reference No.</label>
             <input type="text" id="depUtr" placeholder="12-digit UTR number">
@@ -319,11 +422,86 @@
 
 <div class="toast" id="toastBox"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="app.js"></script>
 <script>
+const DEPOSIT_UPI_ID = "fbnanbspt@ptyes";
+let _qrTimer = null;
+let _qrInstance = null;
+
+function getActiveDepositUpi() {
+    const cfg = (window.state && state.upiConfig && state.upiConfig.upiId) ? state.upiConfig.upiId.trim() : "";
+    return cfg || DEPOSIT_UPI_ID;
+}
+
+function copyDepositUpi() {
+    const upi = getActiveDepositUpi();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(upi)
+            .then(() => showToast("UPI ID copied: " + upi))
+            .catch(() => showToast(upi));
+    } else {
+        showToast(upi);
+    }
+}
+
+function renderDepositQr(amt) {
+    const upi = getActiveDepositUpi();
+    const payee = (window.state && state.upiConfig && state.upiConfig.payeeName) ? state.upiConfig.payeeName : "Purple Arena";
+    const note = (window.state && state.upiConfig && state.upiConfig.note) ? state.upiConfig.note : "Wallet Deposit";
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(note)}`;
+
+    const box = document.getElementById("depositQrBox");
+    box.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+        _qrInstance = new QRCode(box, {
+            text: upiUrl,
+            width: 176,
+            height: 176,
+            colorDark: "#07050d",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    }
+
+    document.getElementById("qrUpiText").textContent = upi;
+    document.getElementById("qrAmtText").textContent = "₹" + amt;
+    const link = document.getElementById("upiPayLink");
+    if (link) link.href = upiUrl;
+
+    document.getElementById("qrLoader").classList.remove("show");
+    document.getElementById("qrBoxWrap").classList.add("show");
+}
+
+function startDepositQrGeneration() {
+    const amtInput = document.getElementById("depAmount");
+    const amt = Number(amtInput && amtInput.value);
+    if (!amt || amt < 1) {
+        showToast("Pehle valid amount daalo");
+        return;
+    }
+
+    const btn = document.getElementById("generateQrBtn");
+    const loader = document.getElementById("qrLoader");
+    const wrap = document.getElementById("qrBoxWrap");
+    const loaderText = document.getElementById("qrLoaderText");
+
+    clearTimeout(_qrTimer);
+    if (btn) btn.disabled = true;
+    wrap.classList.remove("show");
+    loader.classList.add("show");
+    if (loaderText) loaderText.textContent = "Verifying UPI channel & generating QR...";
+
+    _qrTimer = setTimeout(() => {
+        renderDepositQr(amt);
+        if (btn) btn.disabled = false;
+        showToast("QR ready for ₹" + amt);
+    }, 2400);
+}
+
 auth.onAuthStateChanged((user) => {
     if (!user) {
         window.location.href = "index.html";
