@@ -480,13 +480,17 @@ function getSlotConfig(match) {
     return { mode, total, groupSize: 0, groups: 1, labelPrefix: "Seat" };
 }
 
-function isUserJoinedMatch(matchId) {
-    if (!matchId) return false;
-    if (state.joinedMap && state.joinedMap[matchId]) return true;
+function getUserBookingsForMatch(matchId) {
     const uid = state.user && state.user.uid;
-    if (!uid) return false;
-    const matchBookings = state.bookingsByMatch && state.bookingsByMatch[matchId];
-    return Boolean(matchBookings && matchBookings[uid]);
+    if (!uid || !matchId) return [];
+    const fromJoined = Object.values(state.joinedMap || {}).filter(j => j && j.matchId === matchId);
+    if (fromJoined.length) return fromJoined;
+    const matchBookings = state.bookingsByMatch[matchId] || {};
+    return Object.values(matchBookings).filter(b => b && b.uid === uid);
+}
+
+function isUserJoinedMatch(matchId) {
+    return getUserBookingsForMatch(matchId).length > 0;
 }
 
 function isValidRoomValue(val) {
@@ -525,15 +529,11 @@ function buildMatchCardHTML(m) {
         ? `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${m.id}')">IDP</button>`
         : "";
 
-    let btnText = "JOIN NOW";
+    let btnText = alreadyJoined ? "JOIN MORE" : "JOIN NOW";
     let disabledAttr = "";
     let extraClass = "";
 
-    if (alreadyJoined) {
-        btnText = "JOINED";
-        disabledAttr = "disabled";
-        extraClass = "joined";
-    } else if (isClosed) {
+    if (isClosed) {
         btnText = "COMPLETED";
         disabledAttr = "disabled";
         extraClass = "full";
@@ -703,7 +703,14 @@ function populateSeatDropdown(match) {
 function openJoinSheet(matchId) {
     if (!state.user) return;
     const m = state.matches.find(x => x.id === matchId);
-    if (!m || isUserJoinedMatch(m.id) || m.status === "COMPLETED") return;
+    if (!m || m.status === "COMPLETED") return;
+
+    const bookedSeats = getBookedSeatsSet(m.id);
+    const totalCount = Number(m.total || 2);
+    if (Math.max(Number(m.filled || 0), bookedSeats.size) >= totalCount) {
+        showToast("Is match ke saare slots full hain");
+        return;
+    }
 
     state.selectedMatchId = matchId;
     const titleEl = document.getElementById("sheetMatchTitle");
@@ -748,11 +755,6 @@ async function confirmJoinMatch() {
     const m = state.matches.find(x => x.id === state.selectedMatchId);
     if (!m) return;
 
-    if (isUserJoinedMatch(m.id)) {
-        showToast("Aap is match mein already joined ho");
-        return;
-    }
-
     const takenSeats = getBookedSeatsSet(m.id);
     if (takenSeats.has(seat)) {
         showToast(`Seat #${seat} already booked, doosri seat chuno`);
@@ -782,7 +784,9 @@ async function confirmJoinMatch() {
             walletDeducted = true;
         }
 
+        const bookingKey = db.ref(`bookings/${m.id}`).push().key;
         const bookingData = {
+            id: bookingKey,
             uid: state.user.uid,
             email: state.user.email || "",
             matchId: m.id,
@@ -793,8 +797,8 @@ async function confirmJoinMatch() {
             joinedAt: Date.now()
         };
 
-        await db.ref(`bookings/${m.id}/${state.user.uid}`).set(bookingData);
-        await db.ref(`joinedMatches/${state.user.uid}/${m.id}`).set(bookingData);
+        await db.ref(`bookings/${m.id}/${bookingKey}`).set(bookingData);
+        await db.ref(`joinedMatches/${state.user.uid}/${bookingKey}`).set(bookingData);
         await db.ref(`users/${state.user.uid}`).update({
             defaultIgn: ign,
             defaultUid: uid
@@ -835,7 +839,8 @@ async function confirmJoinMatch() {
 function renderJoined() {
     const box = document.getElementById("joinedMatchesContainer");
     if (!box) return;
-    const myJoinedEntries = Object.values(state.joinedMap || {});
+    const myJoinedEntries = Object.values(state.joinedMap || {})
+        .sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0));
 
     if (!myJoinedEntries.length) {
         box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Aapne abhi kisi match ki seat book nahi ki hai. Seat book karne ke baad Room ID &amp; Password yahan dikhega.</div>`;
@@ -844,6 +849,7 @@ function renderJoined() {
 
     const matchById = {};
     state.matches.forEach(m => { matchById[m.id] = m; });
+    const renderedMatchIds = new Set();
 
     box.innerHTML = myJoinedEntries.map(j => {
         const liveMatch = matchById[j.matchId] || {};
@@ -853,10 +859,12 @@ function renderJoined() {
         const roomId = isValidRoomValue(liveMatch.roomId) ? liveMatch.roomId : "Not Released Yet";
         const roomPass = isValidRoomValue(liveMatch.roomPass) ? liveMatch.roomPass : "Not Released Yet";
         const idpReady = hasRoomIdp(liveMatch);
+        const cardIdAttr = renderedMatchIds.has(j.matchId) ? "" : `id="joined-card-${j.matchId}"`;
+        renderedMatchIds.add(j.matchId);
         const idpBtn = `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${j.matchId}')">IDP</button>`;
 
         return `
-            <div class="match-card" id="joined-card-${j.matchId}">
+            <div class="match-card" ${cardIdAttr}>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                     <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
                     ${idpBtn}
