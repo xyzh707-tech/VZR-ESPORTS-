@@ -628,7 +628,7 @@ body {
                 <div class="grid-2">
                     <div class="field">
                         <label for="mMode">Mode (CS / BR)</label>
-                        <select id="mMode">
+                        <select id="mMode" onchange="toggleBrPrizeFields(true)">
                             <option value="CS 1V1">CS 1V1</option>
                             <option value="CS 2V2">CS 2V2</option>
                             <option value="CS 3V3">CS 3V3</option>
@@ -644,6 +644,25 @@ body {
                             <option value="UPCOMING">UPCOMING</option>
                             <option value="LIVE">LIVE</option>
                         </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="mPrizeType">Prize Format</label>
+                    <select id="mPrizeType" onchange="toggleBrPrizeFields(false)">
+                        <option value="STANDARD">Standard Prize Pool</option>
+                        <option value="BR_KILL">BR Booyah + Per Kill</option>
+                    </select>
+                </div>
+
+                <div id="brPrizeFields" class="grid-2" style="display:none;">
+                    <div class="field">
+                        <label for="mBooyahPrize">Booyah Prize (₹)</label>
+                        <input type="number" id="mBooyahPrize" min="0" placeholder="e.g. 200">
+                    </div>
+                    <div class="field">
+                        <label for="mPerKillPrize">Per Kill Prize (₹)</label>
+                        <input type="number" id="mPerKillPrize" min="0" placeholder="e.g. 10">
                     </div>
                 </div>
 
@@ -674,7 +693,7 @@ body {
                         <input type="number" id="mEntry" min="0" value="10">
                     </div>
                     <div class="field">
-                        <label for="mPrize">Prize Pool (₹)</label>
+                        <label for="mPrize">Prize Pool (₹, Auto = Booyah if blank)</label>
                         <input type="number" id="mPrize" min="0" value="18">
                     </div>
                 </div>
@@ -778,6 +797,21 @@ function getPosterForMode(mode, customPoster = "") {
     if (cleanCustom) return cleanCustom;
     const key = String(mode || "").toUpperCase().trim();
     return MODE_POSTERS[key] || "image1.png";
+}
+
+function toggleBrPrizeFields(syncFromMode = false) {
+    const mode = String(document.getElementById("mMode")?.value || "").toUpperCase().trim();
+    const prizeTypeSel = document.getElementById("mPrizeType");
+    const box = document.getElementById("brPrizeFields");
+    if (!box) return;
+
+    const isBrMode = mode === "SOLO" || mode === "DUO" || mode === "SQUAD" || mode.startsWith("BR");
+    if (syncFromMode && prizeTypeSel) {
+        prizeTypeSel.value = isBrMode ? "BR_KILL" : "STANDARD";
+    }
+
+    const show = prizeTypeSel ? prizeTypeSel.value === "BR_KILL" : isBrMode;
+    box.style.display = show ? "grid" : "none";
 }
 
 function drawAdminLogo(canvas) {
@@ -913,12 +947,16 @@ async function saveSocialLinksDB() {
 async function addMatchDB() {
     const mode = document.getElementById("mMode").value;
     const status = document.getElementById("mStatus").value;
+    const prizeType = document.getElementById("mPrizeType")?.value || "STANDARD";
+    const booyahPrize = Math.max(0, Number(document.getElementById("mBooyahPrize")?.value) || 0);
+    const perKillPrize = Math.max(0, Number(document.getElementById("mPerKillPrize")?.value) || 0);
     const title = document.getElementById("mTitle").value.trim() || `${mode} Custom Match #${adminState.matches.length + 1}`;
     const poster = getPosterForMode(mode, document.getElementById("mPoster").value);
     const map = document.getElementById("mMap").value.trim() || "Bermuda";
     const time = document.getElementById("mTime").value.trim() || "Today • 08:00 PM";
     const entry = Math.max(0, Number(document.getElementById("mEntry").value) || 0);
-    const prize = Math.max(0, Number(document.getElementById("mPrize").value) || 0);
+    const rawPrize = Math.max(0, Number(document.getElementById("mPrize").value) || 0);
+    const prize = prizeType === "BR_KILL" && booyahPrize > 0 ? (rawPrize || booyahPrize) : rawPrize;
     const total = Math.max(2, Number(document.getElementById("mSlots").value) || 2);
     const roomId = document.getElementById("mRoomId").value.trim() || "Pending";
     const roomPass = document.getElementById("mRoomPass").value.trim() || "Pending";
@@ -934,6 +972,9 @@ async function addMatchDB() {
         time,
         entry,
         prize,
+        prizeType,
+        booyahPrize,
+        perKillPrize,
         filled: 0,
         total,
         roomId,
@@ -945,6 +986,8 @@ async function addMatchDB() {
     document.getElementById("mPoster").value = "";
     document.getElementById("mRoomId").value = "";
     document.getElementById("mRoomPass").value = "";
+    if (document.getElementById("mBooyahPrize")) document.getElementById("mBooyahPrize").value = "";
+    if (document.getElementById("mPerKillPrize")) document.getElementById("mPerKillPrize").value = "";
     showToast(`${mode} match published with ${poster}`);
 }
 
@@ -994,6 +1037,11 @@ function renderAdminMatches() {
     box.innerHTML = adminState.matches.map(m => {
         const filled = getFilledCount(m);
         const posterSrc = getPosterForMode(m.mode, m.poster);
+        const isBrKill = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
+            Number(m.booyahPrize || 0) > 0 || Number(m.perKillPrize || 0) > 0;
+        const prizeSummary = isBrKill
+            ? `Booyah ₹${Number(m.booyahPrize || m.prize || 0)} • Kill ₹${Number(m.perKillPrize || 0)}`
+            : `Prize ₹${m.prize || 0}`;
         return `
             <div class="admin-match">
                 <div class="admin-match-top">
@@ -1004,7 +1052,7 @@ function renderAdminMatches() {
                         <div class="m-sub">${m.map} • ${m.time} • Slots: ${filled}/${m.total}</div>
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:13px; font-weight:800; color:var(--neon);">Prize ₹${m.prize}</div>
+                        <div style="font-size:12.5px; font-weight:800; color:var(--neon);">${prizeSummary}</div>
                         <div style="font-size:11.5px; color:var(--muted);">Entry ${Number(m.entry) === 0 ? "FREE" : "₹" + m.entry}</div>
                     </div>
                 </div>
@@ -1215,6 +1263,7 @@ function attachDBListeners() {
         if (main) main.style.display = unlocked ? "" : "none";
         if (notice) notice.style.display = unlocked ? "none" : "";
         if (unlocked) {
+            toggleBrPrizeFields(false);
             renderAdminMatches();
             renderDeposits();
             renderWithdrawals();
