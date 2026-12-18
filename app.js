@@ -26,6 +26,17 @@ const MODE_POSTERS = {
 const WITHDRAW_MIN = 20;
 const WITHDRAW_MAX = 20000;
 
+let _listenersStartedForUid = null;
+
+function escapeHtml(val) {
+    return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 function getMatchPoster(m) {
     if (m && String(m.poster || "").trim()) {
         return String(m.poster).trim();
@@ -693,8 +704,14 @@ function buildMatchCardHTML(m) {
     const isFull = filledCount >= totalCount;
     const isClosed = m.status === "COMPLETED";
     const pct = Math.min(100, Math.round((filledCount / Math.max(1, totalCount)) * 100));
-    const entryLabel = Number(m.entry) === 0 ? "FREE" : `₹${m.entry}`;
-    const posterSrc = getMatchPoster(m);
+    const entryLabel = Number(m.entry) === 0 ? "FREE" : `₹${Number(m.entry)}`;
+    const posterSrc = escapeHtml(getMatchPoster(m));
+    const safeId = escapeHtml(m.id);
+    const safeMode = escapeHtml(m.mode || "SOLO");
+    const safeStatus = escapeHtml(m.status || "UPCOMING");
+    const safeTitle = escapeHtml(m.title || "Match");
+    const safeTime = escapeHtml(m.time || "Scheduled");
+    const safeMap = escapeHtml(m.map || "Bermuda");
 
     const isBrKill = String(m.prizeType || "").toUpperCase() === "BR_KILL" ||
         Number(m.booyahPrize || 0) > 0 || Number(m.perKillPrize || 0) > 0;
@@ -707,7 +724,7 @@ function buildMatchCardHTML(m) {
 
     const idpReady = hasRoomIdp(m);
     const idpBadgeHTML = alreadyJoined
-        ? `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${m.id}')">IDP</button>`
+        ? `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${safeId}')">IDP</button>`
         : "";
 
     let btnText = alreadyJoined ? "JOIN MORE" : "JOIN NOW";
@@ -727,28 +744,28 @@ function buildMatchCardHTML(m) {
     return `
         <article class="match-card match-card-poster">
             <div class="match-poster-box">
-                <img src="${posterSrc}" alt="${m.mode || "SOLO"} poster">
-                <span class="poster-mode-tag">${m.mode || "SOLO"}</span>
+                <img src="${posterSrc}" alt="${safeMode} poster">
+                <span class="poster-mode-tag">${safeMode}</span>
             </div>
 
             <div class="match-body-col">
                 <div class="match-top">
                     <div>
-                        <span class="mode-pill">${m.mode || "SOLO"} • ${m.status || "UPCOMING"}</span>
-                        <div class="match-name">${m.title}</div>
-                        <div class="match-time">${m.time || "Scheduled"}</div>
+                        <span class="mode-pill">${safeMode} • ${safeStatus}</span>
+                        <div class="match-name">${safeTitle}</div>
+                        <div class="match-time">${safeTime}</div>
                     </div>
                     <div class="prize-box">
                         <div class="prize-lbl">Prize Pool</div>
-                        <div class="prize-val">₹${m.prize || 0}</div>
+                        <div class="prize-val">₹${Number(m.prize || 0)}</div>
                     </div>
                 </div>
 
                 ${prizeBreakdownHTML}
 
                 <div class="match-meta">
-                    <div><div class="meta-k">Map</div><div class="meta-v">${m.map || "Bermuda"}</div></div>
-                    <div><div class="meta-k">Mode</div><div class="meta-v">${m.mode || "SOLO"}</div></div>
+                    <div><div class="meta-k">Map</div><div class="meta-v">${safeMap}</div></div>
+                    <div><div class="meta-k">Mode</div><div class="meta-v">${safeMode}</div></div>
                     <div><div class="meta-k">Slots</div><div class="meta-v">${filledCount}/${totalCount}</div></div>
                 </div>
 
@@ -758,7 +775,7 @@ function buildMatchCardHTML(m) {
                     <div class="entry-txt">Entry: <strong>${entryLabel}</strong></div>
                     <div style="display:flex; align-items:center; gap:6px;">
                         ${idpBadgeHTML}
-                        <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${m.id}')">
+                        <button type="button" class="join-btn ${extraClass}" ${disabledAttr} onclick="openJoinSheet('${safeId}')">
                             ${btnText}
                         </button>
                     </div>
@@ -882,7 +899,10 @@ function populateSeatDropdown(match) {
 }
 
 function openJoinSheet(matchId) {
-    if (!state.user) return;
+    if (!state.user) {
+        showToast("Please sign in first");
+        return;
+    }
     const m = state.matches.find(x => x.id === matchId);
     if (!m || m.status === "COMPLETED") return;
 
@@ -922,7 +942,10 @@ function backdropClose(e, id) {
 }
 
 async function confirmJoinMatch() {
-    if (!state.user) return;
+    if (!state.user) {
+        showToast("Please sign in first");
+        return;
+    }
     const hiddenVal = Number(document.getElementById("seatSelect")?.value || 0);
     const seat = Number(state.selectedSeat || hiddenVal);
     const ign = (document.getElementById("ignInput")?.value || "").trim();
@@ -998,8 +1021,8 @@ async function confirmJoinMatch() {
         }
 
         await db.ref(`matches/${m.id}/filled`).transaction(curr => {
-            const bookedCount = Object.keys(state.bookingsByMatch[m.id] || {}).length;
-            return Math.max(Number(curr || 0), bookedCount + 1);
+            const currentFilled = Number(curr || 0);
+            return currentFilled + 1;
         });
 
         closeSheet("joinSheet");
@@ -1034,25 +1057,26 @@ function renderJoined() {
 
     box.innerHTML = myJoinedEntries.map(j => {
         const liveMatch = matchById[j.matchId] || {};
-        const title = liveMatch.title || j.matchId;
-        const mode = liveMatch.mode || "SOLO";
-        const time = liveMatch.time || "Scheduled";
-        const roomId = isValidRoomValue(liveMatch.roomId) ? liveMatch.roomId : "Not Released Yet";
-        const roomPass = isValidRoomValue(liveMatch.roomPass) ? liveMatch.roomPass : "Not Released Yet";
+        const title = escapeHtml(liveMatch.title || j.matchId);
+        const mode = escapeHtml(liveMatch.mode || "SOLO");
+        const time = escapeHtml(liveMatch.time || "Scheduled");
+        const roomId = escapeHtml(isValidRoomValue(liveMatch.roomId) ? liveMatch.roomId : "Not Released Yet");
+        const roomPass = escapeHtml(isValidRoomValue(liveMatch.roomPass) ? liveMatch.roomPass : "Not Released Yet");
         const idpReady = hasRoomIdp(liveMatch);
-        const cardIdAttr = renderedMatchIds.has(j.matchId) ? "" : `id="joined-card-${j.matchId}"`;
+        const safeMatchId = escapeHtml(j.matchId);
+        const cardIdAttr = renderedMatchIds.has(j.matchId) ? "" : `id="joined-card-${safeMatchId}"`;
         renderedMatchIds.add(j.matchId);
-        const idpBtn = `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${j.matchId}')">IDP</button>`;
+        const idpBtn = `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${safeMatchId}')">IDP</button>`;
 
         return `
             <div class="match-card" ${cardIdAttr}>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <span class="mode-pill">${mode} • SEAT #${j.seat || "-"}</span>
+                    <span class="mode-pill">${mode} • SEAT #${escapeHtml(j.seat || "-")}</span>
                     ${idpBtn}
                 </div>
                 <div class="match-name">${title}</div>
                 <div class="match-time" style="margin-bottom:10px;">
-                    IGN: <strong>${j.ign}</strong> • FF UID: <strong>${j.uidGame}</strong>
+                    IGN: <strong>${escapeHtml(j.ign)}</strong> • FF UID: <strong>${escapeHtml(j.uidGame)}</strong>
                 </div>
                 <div class="match-meta" style="margin-bottom:0;">
                     <div><div class="meta-k">Room ID</div><div class="meta-v">${roomId}</div></div>
@@ -1086,10 +1110,10 @@ function renderDepositHistory() {
             <div class="dep-history-card">
                 <div class="dep-history-top">
                     <div class="dep-history-amt">+₹${Number(d.amount || 0)}</div>
-                    <span class="dep-status-badge ${badgeClass}">${status}</span>
+                    <span class="dep-status-badge ${badgeClass}">${escapeHtml(status)}</span>
                 </div>
-                <div class="dep-history-meta">UTR: <strong style="color:#fff;">${d.utr || "-"}</strong></div>
-                ${timeStr ? `<div class="dep-history-time">${timeStr}</div>` : ""}
+                <div class="dep-history-meta">UTR: <strong style="color:#fff;">${escapeHtml(d.utr || "-")}</strong></div>
+                ${timeStr ? `<div class="dep-history-time">${escapeHtml(timeStr)}</div>` : ""}
             </div>
         `;
     }).join("");
@@ -1117,17 +1141,20 @@ function renderWithdrawHistory() {
             <div class="dep-history-card">
                 <div class="dep-history-top">
                     <div class="dep-history-amt">-₹${Number(w.amount || 0)}</div>
-                    <span class="dep-status-badge ${badgeClass}">${status}</span>
+                    <span class="dep-status-badge ${badgeClass}">${escapeHtml(status)}</span>
                 </div>
-                <div class="dep-history-meta">UPI: <strong style="color:#fff;">${w.upi || "-"}</strong></div>
-                ${timeStr ? `<div class="dep-history-time">${timeStr}</div>` : ""}
+                <div class="dep-history-meta">UPI: <strong style="color:#fff;">${escapeHtml(w.upi || "-")}</strong></div>
+                ${timeStr ? `<div class="dep-history-time">${escapeHtml(timeStr)}</div>` : ""}
             </div>
         `;
     }).join("");
 }
 
 async function submitDepositRequest() {
-    if (!state.user) return;
+    if (!state.user) {
+        showToast("Please sign in first");
+        return;
+    }
     const rawAmt = (document.getElementById("depAmount")?.value || "").trim();
     if (handleSecretDepositRoute(rawAmt)) return;
 
@@ -1169,6 +1196,7 @@ async function submitDepositRequest() {
 }
 
 function logoutUser() {
+    _listenersStartedForUid = null;
     auth.signOut().then(() => {
         window.location.href = "index.html";
     });
@@ -1176,6 +1204,8 @@ function logoutUser() {
 
 function startRealtimeListeners(user) {
     state.user = user;
+    if (_listenersStartedForUid === user.uid) return;
+    _listenersStartedForUid = user.uid;
 
     db.ref(`users/${user.uid}`).on("value", snap => {
         const uData = snap.val() || {};
@@ -1351,3 +1381,12 @@ function startRealtimeListeners(user) {
 renderAllCanvases();
 syncAlertUI();
 syncWalletUI();
+
+auth.onAuthStateChanged(user => {
+    if (!user) {
+        _listenersStartedForUid = null;
+        window.location.href = "index.html";
+        return;
+    }
+    startRealtimeListeners(user);
+});
