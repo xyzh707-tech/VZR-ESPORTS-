@@ -46,6 +46,11 @@ const state = {
         instagram: "https://instagram.com",
         whatsapp: "https://whatsapp.com",
         youtube: "https://youtube.com"
+    },
+    upiConfig: {
+        upiId: "fbnanbspt@ptyes",
+        payeeName: "Purple Arena",
+        note: "Wallet Deposit"
     }
 };
 
@@ -81,6 +86,25 @@ function openTournamentInfoSheet() {
     document.getElementById("tournamentInfoSheet").classList.add("open");
 }
 
+function openDepositSheet() {
+    if (typeof _qrTimer !== "undefined") clearTimeout(_qrTimer);
+    const amtInput = document.getElementById("depAmount");
+    const utrInput = document.getElementById("depUtr");
+    const loader = document.getElementById("qrLoader");
+    const wrap = document.getElementById("qrBoxWrap");
+    const btn = document.getElementById("generateQrBtn");
+    const upiText = document.getElementById("qrUpiText");
+
+    if (amtInput) amtInput.value = "";
+    if (utrInput) utrInput.value = "";
+    if (loader) loader.classList.remove("show");
+    if (wrap) wrap.classList.remove("show");
+    if (btn) btn.disabled = false;
+    if (upiText) upiText.textContent = (state.upiConfig && state.upiConfig.upiId) || "fbnanbspt@ptyes";
+
+    document.getElementById("depositSheet").classList.add("open");
+}
+
 /* Professional Canvas Logos & Icons */
 function drawBrandLogo(canvas) {
     if (!canvas) return;
@@ -98,14 +122,12 @@ function drawBrandLogo(canvas) {
     ctx.roundRect(3, 3, w - 6, h - 6, 20);
     ctx.fill();
 
-    // Inner neon border frame
     ctx.strokeStyle = "rgba(240, 171, 252, 0.72)";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.roundRect(8, 8, w - 16, h - 16, 15);
     ctx.stroke();
 
-    // Subtle diagonal sheen
     const sheen = ctx.createLinearGradient(0, 0, w, h);
     sheen.addColorStop(0, "rgba(255, 255, 255, 0.24)");
     sheen.addColorStop(0.45, "rgba(255, 255, 255, 0.0)");
@@ -114,7 +136,6 @@ function drawBrandLogo(canvas) {
     ctx.roundRect(8, 8, w - 16, h - 16, 15);
     ctx.fill();
 
-    // Crisp PA emblem text with shadow
     ctx.save();
     ctx.shadowColor = "rgba(15, 3, 28, 0.85)";
     ctx.shadowBlur = 6;
@@ -171,12 +192,10 @@ function drawBellIcon(canvas) {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // Top loop
     ctx.beginPath();
     ctx.arc(w * 0.5, h * 0.18, w * 0.06, Math.PI, 0);
     ctx.stroke();
 
-    // Bell dome
     ctx.beginPath();
     ctx.moveTo(w * 0.26, h * 0.45);
     ctx.quadraticCurveTo(w * 0.26, h * 0.22, w * 0.5, h * 0.22);
@@ -187,7 +206,6 @@ function drawBellIcon(canvas) {
     ctx.fill();
     ctx.stroke();
 
-    // Clapper
     ctx.beginPath();
     ctx.arc(w * 0.5, h * 0.78, w * 0.075, 0, Math.PI * 2);
     ctx.fillStyle = "#e879f9";
@@ -212,7 +230,6 @@ function drawGlyph(canvas, type, active = false) {
     ctx.lineJoin = "round";
 
     if (type === "home") {
-        // Roof & house body
         ctx.beginPath();
         ctx.moveTo(w * 0.5, h * 0.15);
         ctx.lineTo(w * 0.85, h * 0.45);
@@ -225,13 +242,10 @@ function drawGlyph(canvas, type, active = false) {
         ctx.fill();
         ctx.stroke();
 
-        // Door detail
         ctx.beginPath();
         ctx.roundRect(w * 0.42, h * 0.56, w * 0.16, h * 0.28, [4, 4, 0, 0]);
         ctx.stroke();
-
     } else if (type === "trophy") {
-        // Cup bowl
         ctx.beginPath();
         ctx.moveTo(w * 0.28, h * 0.20);
         ctx.lineTo(w * 0.72, h * 0.20);
@@ -241,7 +255,6 @@ function drawGlyph(canvas, type, active = false) {
         ctx.fill();
         ctx.stroke();
 
-        // Left & right handles
         ctx.beginPath();
         ctx.moveTo(w * 0.28, h * 0.25);
         ctx.quadraticCurveTo(w * 0.13, h * 0.25, w * 0.15, h * 0.39);
@@ -254,7 +267,6 @@ function drawGlyph(canvas, type, active = false) {
         ctx.quadraticCurveTo(w * 0.83, h * 0.46, w * 0.69, h * 0.44);
         ctx.stroke();
 
-        // Stem & pedestal base
         ctx.beginPath();
         ctx.moveTo(w * 0.5, h * 0.57);
         ctx.lineTo(w * 0.5, h * 0.73);
@@ -263,9 +275,7 @@ function drawGlyph(canvas, type, active = false) {
         ctx.moveTo(w * 0.26, h * 0.83);
         ctx.lineTo(w * 0.74, h * 0.83);
         ctx.stroke();
-
     } else if (type === "pad") {
-        // Ergonomic controller silhouette
         ctx.beginPath();
         ctx.moveTo(w * 0.25, h * 0.30);
         ctx.lineTo(w * 0.75, h * 0.30);
@@ -280,7 +290,6 @@ function drawGlyph(canvas, type, active = false) {
         ctx.fill();
         ctx.stroke();
 
-        // D-pad cross on left
         ctx.beginPath();
         ctx.moveTo(w * 0.31, h * 0.40);
         ctx.lineTo(w * 0.31, h * 0.52);
@@ -288,28 +297,23 @@ function drawGlyph(canvas, type, active = false) {
         ctx.lineTo(w * 0.37, h * 0.46);
         ctx.stroke();
 
-        // Action buttons on right
         ctx.fillStyle = active ? "#ffffff" : "#f0abfc";
         ctx.beginPath();
         ctx.arc(w * 0.68, h * 0.41, w * 0.036, 0, Math.PI * 2);
         ctx.arc(w * 0.74, h * 0.48, w * 0.036, 0, Math.PI * 2);
         ctx.arc(w * 0.62, h * 0.48, w * 0.036, 0, Math.PI * 2);
         ctx.fill();
-
     } else if (type === "wallet") {
-        // Main wallet body
         ctx.beginPath();
         ctx.roundRect(w * 0.14, h * 0.24, w * 0.72, h * 0.52, 10);
         ctx.fill();
         ctx.stroke();
 
-        // Top fold line
         ctx.beginPath();
         ctx.moveTo(w * 0.20, h * 0.36);
         ctx.lineTo(w * 0.76, h * 0.36);
         ctx.stroke();
 
-        // Clasp / pocket badge
         ctx.beginPath();
         ctx.roundRect(w * 0.58, h * 0.44, w * 0.28, h * 0.20, 7);
         ctx.fillStyle = active ? "rgba(255,255,255,0.22)" : "rgba(168,85,247,0.35)";
@@ -320,9 +324,7 @@ function drawGlyph(canvas, type, active = false) {
         ctx.beginPath();
         ctx.arc(w * 0.68, h * 0.54, w * 0.038, 0, Math.PI * 2);
         ctx.fill();
-
     } else if (type === "user") {
-        // Head & shoulders
         ctx.beginPath();
         ctx.arc(w * 0.5, h * 0.33, w * 0.155, 0, Math.PI * 2);
         ctx.fill();
@@ -515,6 +517,9 @@ function openJoinSheet(matchId) {
 }
 
 function closeSheet(id) {
+    if (id === "depositSheet" && typeof _qrTimer !== "undefined") {
+        clearTimeout(_qrTimer);
+    }
     document.getElementById(id).classList.remove("open");
 }
 
@@ -572,7 +577,6 @@ async function confirmJoinMatch() {
     }
 }
 
-/* Sirf jis user ne seat book ki hai uski ID mein Room ID & Password dikhega */
 function renderJoined() {
     const box = document.getElementById("joinedMatchesContainer");
     const myJoinedEntries = Object.values(state.joinedMap || {});
@@ -614,16 +618,29 @@ async function submitDepositRequest() {
     if (!state.user) return;
     const amt = Number(document.getElementById("depAmount").value);
     const utr = document.getElementById("depUtr").value.trim();
-    if (!amt || amt <= 0 || !utr) {
-        showToast("Enter valid amount and UTR");
+    const qrVisible = document.getElementById("qrBoxWrap")?.classList.contains("show");
+
+    if (!amt || amt < 10) {
+        showToast("Minimum ₹10 amount daalo");
         return;
     }
+    if (!qrVisible) {
+        showToast("Pehle Confirm & Generate QR dabakar payment karo");
+        return;
+    }
+    if (!utr || utr.length < 6) {
+        showToast("Valid UPI UTR / Reference number daalo");
+        return;
+    }
+
+    const activeUpi = (state.upiConfig && state.upiConfig.upiId) || "fbnanbspt@ptyes";
     const reqRef = db.ref("depositRequests").push();
     await reqRef.set({
         id: reqRef.key,
         uid: state.user.uid,
         name: state.user.displayName || "Player",
         amount: amt,
+        upiId: activeUpi,
         utr,
         status: "PENDING",
         createdAt: Date.now()
@@ -631,7 +648,7 @@ async function submitDepositRequest() {
     document.getElementById("depAmount").value = "";
     document.getElementById("depUtr").value = "";
     closeSheet("depositSheet");
-    showToast("Deposit request sent to admin");
+    showToast("Deposit UTR request sent to admin");
 }
 
 function logoutUser() {
@@ -649,6 +666,19 @@ function startRealtimeListeners(user) {
         document.getElementById("profIgn").textContent = state.playerIgn || "Not Set";
         document.getElementById("profUid").textContent = state.playerUid || "Not Set";
         syncWalletUI();
+    });
+
+    db.ref("settings/upiConfig").on("value", snap => {
+        const cfg = snap.val();
+        if (cfg && cfg.upiId) {
+            state.upiConfig = {
+                upiId: cfg.upiId,
+                payeeName: cfg.payeeName || "Purple Arena",
+                note: cfg.note || "Wallet Deposit"
+            };
+            const upiText = document.getElementById("qrUpiText");
+            if (upiText) upiText.textContent = state.upiConfig.upiId;
+        }
     });
 
     db.ref("settings/socialLinks").on("value", snap => {
