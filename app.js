@@ -23,6 +23,9 @@ const MODE_POSTERS = {
     "SQUAD": "squad.png"
 };
 
+const WITHDRAW_MIN = 20;
+const WITHDRAW_MAX = 20000;
+
 function getMatchPoster(m) {
     if (m && String(m.poster || "").trim()) {
         return String(m.poster).trim();
@@ -34,6 +37,7 @@ function getMatchPoster(m) {
 const state = {
     user: null,
     wallet: 0,
+    withdrawPinHash: "",
     alertsEnabled: true,
     activeStatus: "UPCOMING",
     activeMode: "ALL",
@@ -43,6 +47,7 @@ const state = {
     playerUid: "",
     matches: [],
     myDeposits: [],
+    myWithdrawals: [],
     joinedMap: {},
     bookingsByMatch: {},
     socialLinks: {
@@ -151,6 +156,179 @@ function openDepositSheet() {
     if (typeof setDepStep === "function") setDepStep("amount");
     const sheet = document.getElementById("depositSheet");
     if (sheet) sheet.classList.add("open");
+}
+
+/* Withdrawal PIN & Request Helpers */
+async function hashPin(pin) {
+    if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    return "plain:" + pin;
+}
+
+async function getUserWithdrawPinHash(uid) {
+    if (!uid) return "";
+    const snap = await db.ref(`users/${uid}/withdrawPinHash`).get();
+    const hash = snap.exists() ? String(snap.val() || "") : "";
+    state.withdrawPinHash = hash;
+    return hash;
+}
+
+function updatePinStatusUI(hasPin) {
+    const el = document.getElementById("wdPinStatusText");
+    if (!el) return;
+    el.textContent = hasPin ? "Set ✓" : "Not Set";
+    el.style.color = hasPin ? "var(--ok)" : "var(--danger)";
+}
+
+function openWithdrawPinSheet() {
+    const n = document.getElementById("wdNewPin");
+    const c = document.getElementById("wdConfirmPin");
+    if (n) n.value = "";
+    if (c) c.value = "";
+    const sheet = document.getElementById("withdrawPinSheet");
+    if (sheet) sheet.classList.add("open");
+}
+
+async function saveWithdrawPin() {
+    const user = state.user || auth.currentUser;
+    if (!user) return showToast("Please sign in first");
+
+    const pin = (document.getElementById("wdNewPin")?.value || "").trim();
+    const confirmPin = (document.getElementById("wdConfirmPin")?.value || "").trim();
+
+    if (!/^\d{4,6}$/.test(pin)) {
+        return showToast("PIN 4 se 6 digits ka hona chahiye");
+    }
+    if (pin !== confirmPin) {
+        return showToast("Dono PIN match nahi kar rahe");
+    }
+
+    const btn = document.getElementById("saveWithdrawPinBtn");
+    if (btn) btn.disabled = true;
+
+    try {
+        const digest = await hashPin(pin);
+        await db.ref(`users/${user.uid}/withdrawPinHash`).set(digest);
+        state.withdrawPinHash = digest;
+        updatePinStatusUI(true);
+        closeSheet("withdrawPinSheet");
+        showToast("Withdrawal PIN set ho gaya");
+    } catch (err) {
+        showToast("PIN save failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function openWithdrawSheet() {
+    const user = state.user || auth.currentUser;
+    if (!user) return showToast("Please sign in first");
+
+    const hash = await getUserWithdrawPinHash(user.uid);
+    updatePinStatusUI(Boolean(hash));
+
+    if (!hash) {
+        showToast("Pehle withdrawal PIN set karo");
+        openWithdrawPinSheet();
+        return;
+    }
+
+    const upi = document.getElementById("wdUpiId");
+    const cupi = document.getElementById("wdConfirmUpiId");
+    const amt = document.getElementById("wdAmount");
+    const pin = document.getElementById("wdPinInput");
+    if (upi) upi.value = "";
+    if (cupi) cupi.value = "";
+    if (amt) amt.value = "";
+    if (pin) pin.value = "";
+
+    const sheet = document.getElementById("withdrawSheet");
+    if (sheet) sheet.classList.add("open");
+}
+
+async function submitWithdrawRequest() {
+    const user = state.user || auth.currentUser;
+    if (!user) return showToast("Please sign in first");
+
+    const upi = (document.getElementById("wdUpiId")?.value || "").trim().toLowerCase();
+    const confirmUpi = (document.getElementById("wdConfirmUpiId")?.value || "").trim().toLowerCase();
+    const amount = Number((document.getElementById("wdAmount")?.value || "").trim());
+    const pin = (document.getElementById("wdPinInput")?.value || "").trim();
+
+    if (!upi || !upi.includes("@")) {
+        return showToast("Valid UPI ID enter karo");
+    }
+    if (upi !== confirmUpi) {
+        return showToast("UPI ID aur Confirm UPI ID match nahi kar rahe");
+    }
+    if (!Number.isFinite(amount) || amount < WITHDRAW_MIN || amount > WITHDRAW_MAX) {
+        return showToast(`Amount ₹${WITHDRAW_MIN} se ₹${WITHDRAW_MAX} ke beech hona chahiye`);
+    }
+    if (!/^\d{4,6}$/.test(pin)) {
+        return showToast("Valid withdrawal PIN enter karo");
+    }
+
+    const storedHash = await getUserWithdrawPinHash(user.uid);
+    if (!storedHash) {
+        closeSheet("withdrawSheet");
+        openWithdrawPinSheet();
+        return showToast("Pehle withdrawal PIN set karo");
+    }
+
+    const enteredHash = await hashPin(pin);
+    if (enteredHash !== storedHash) {
+        return showToast("Galat withdrawal PIN");
+    }
+
+    const btn = document.getElementById("submitWithdrawBtn");
+    if (btn) btn.disabled = true;
+
+    try {
+        const walletRef = db.ref(`users/${user.uid}/wallet`);
+        const txResult = await walletRef.transaction(curr => {
+            const bal = Number(curr || 0);
+            if (bal < amount) return;
+            return bal - amount;
+        });
+
+        if (!txResult.committed) {
+            return showToast("Insufficient wallet balance");
+        }
+
+        const reqRef = db.ref("withdrawalRequests").push();
+        const ign = state.playerIgn || user.displayName || "Player";
+        const now = Date.now();
+
+        await reqRef.set({
+            id: reqRef.key,
+            uid: user.uid,
+            ign,
+            upi,
+            amount,
+            status: "PENDING",
+            createdAt: now
+        });
+
+        const txRef = db.ref(`walletTransactions/${user.uid}`).push();
+        await txRef.set({
+            id: txRef.key,
+            type: "WITHDRAWAL_REQUEST",
+            requestId: reqRef.key,
+            upi,
+            amount: -amount,
+            status: "PENDING",
+            createdAt: now
+        });
+
+        closeSheet("withdrawSheet");
+        showToast(`₹${amount} withdrawal request submitted`);
+    } catch (err) {
+        showToast("Withdrawal failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
 
 /* Professional Canvas Logos & Icons */
@@ -418,7 +596,10 @@ function switchView(viewName) {
     renderAllCanvases();
     if (viewName === "tournaments") renderAllTournaments();
     if (viewName === "matches") renderJoined();
-    if (viewName === "wallet") renderDepositHistory();
+    if (viewName === "wallet") {
+        renderDepositHistory();
+        renderWithdrawHistory();
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -914,6 +1095,37 @@ function renderDepositHistory() {
     }).join("");
 }
 
+function renderWithdrawHistory() {
+    const box = document.getElementById("withdrawHistoryList");
+    if (!box) return;
+
+    if (!state.myWithdrawals.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No withdrawal requests yet.</div>`;
+        return;
+    }
+
+    box.innerHTML = state.myWithdrawals.map(w => {
+        const status = String(w.status || "PENDING").toUpperCase();
+        const badgeClass =
+            status === "PAID" || status === "APPROVED" ? "approved" :
+            status === "REJECTED" ? "rejected" : "pending";
+        const timeStr = w.createdAt
+            ? new Date(w.createdAt).toLocaleString("en-IN", { hour12: true })
+            : "";
+
+        return `
+            <div class="dep-history-card">
+                <div class="dep-history-top">
+                    <div class="dep-history-amt">-₹${Number(w.amount || 0)}</div>
+                    <span class="dep-status-badge ${badgeClass}">${status}</span>
+                </div>
+                <div class="dep-history-meta">UPI: <strong style="color:#fff;">${w.upi || "-"}</strong></div>
+                ${timeStr ? `<div class="dep-history-time">${timeStr}</div>` : ""}
+            </div>
+        `;
+    }).join("");
+}
+
 async function submitDepositRequest() {
     if (!state.user) return;
     const rawAmt = (document.getElementById("depAmount")?.value || "").trim();
@@ -970,6 +1182,8 @@ function startRealtimeListeners(user) {
         state.wallet = Number(uData.wallet || 0);
         state.playerIgn = uData.defaultIgn || "";
         state.playerUid = uData.defaultUid || "";
+        state.withdrawPinHash = String(uData.withdrawPinHash || "");
+        updatePinStatusUI(Boolean(state.withdrawPinHash));
         const ignEl = document.getElementById("profIgn");
         const uidEl = document.getElementById("profUid");
         if (ignEl) ignEl.textContent = state.playerIgn || "Not Set";
@@ -1019,6 +1233,26 @@ function startRealtimeListeners(user) {
                     .filter(item => item.uid === user.uid)
                     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 renderDepositHistory();
+            });
+        });
+
+    db.ref("withdrawalRequests")
+        .orderByChild("uid")
+        .equalTo(user.uid)
+        .on("value", snap => {
+            const val = snap.val() || {};
+            state.myWithdrawals = Object.keys(val)
+                .map(key => ({ id: key, ...val[key] }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderWithdrawHistory();
+        }, () => {
+            db.ref("withdrawalRequests").on("value", snap => {
+                const val = snap.val() || {};
+                state.myWithdrawals = Object.keys(val)
+                    .map(key => ({ id: key, ...val[key] }))
+                    .filter(item => item.uid === user.uid)
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderWithdrawHistory();
             });
         });
 
