@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Home | Purple Arena</title>
+<title>Home | Royal Arena</title>
 <link rel="stylesheet" href="style.css">
 <style>
 .dep-fullscreen {
@@ -269,14 +269,14 @@
     <header class="topbar">
         <div class="brand-left">
             <canvas id="brandCanvas" class="canvas-logo" width="76" height="76"></canvas>
-            <div class="brand-name">PURPLE <span>ARENA</span></div>
+            <div class="brand-name">ROYAL <span>ARENA</span></div>
         </div>
         <div class="top-actions">
             <button type="button" class="wallet-chip" onclick="switchView('wallet')">
                 <span>₹</span>
                 <span id="topWalletVal">0</span>
             </button>
-            <button type="button" class="icon-btn" onclick="showToast('Room alerts enabled for upcoming matches')" aria-label="Notifications">
+            <button type="button" class="icon-btn" onclick="toggleRoomAlerts()" aria-label="Notifications">
                 <canvas id="bellCanvas" width="40" height="40"></canvas>
                 <span class="dot"></span>
             </button>
@@ -285,12 +285,12 @@
 
     <!-- HOME VIEW -->
     <section id="view-home" class="view-panel active">
-        <div class="alert-strip">
+        <div class="alert-strip is-on" id="alertStrip">
             <div class="alert-left">
                 <canvas id="boltCanvas" width="36" height="36"></canvas>
-                <span>Turn on instant alerts for Room ID &amp; Password</span>
+                <span id="alertStatusText">Room ID &amp; Password alerts are ON</span>
             </div>
-            <button type="button" onclick="showToast('Alerts ON')">TURN ON</button>
+            <button type="button" class="is-on" id="alertToggleBtn" onclick="toggleRoomAlerts()">ON</button>
         </div>
 
         <!-- Banner Slider -->
@@ -299,7 +299,7 @@
                 <div class="banner-slide">
                     <img src="image1.png" alt="Featured Tournament Banner 1">
                     <div class="banner-overlay">
-                        <span class="badge-tag">CUTE DANGER • PURPLE EDITION</span>
+                        <span class="badge-tag">ROYAL ARENA • EDITION</span>
                         <div class="banner-title">Daily Scrims &amp; Custom Rush</div>
                         <div class="banner-sub">Fast slots • Instant room updates • Fair play</div>
                     </div>
@@ -309,14 +309,14 @@
                     <div class="banner-overlay">
                         <span class="badge-tag">NEW SEASON • MEGA WEEK</span>
                         <div class="banner-title">Solo Rush Championship</div>
-                        <div class="banner-sub">₹1,200 prize pool • Entry only ₹30</div>
+                        <div class="banner-sub">48 slots • Booyah + Per Kill prizes</div>
                     </div>
                 </div>
                 <div class="banner-slide">
                     <img src="image3.png" alt="Featured Tournament Banner 3">
                     <div class="banner-overlay">
-                        <span class="badge-tag">DUO CLASH • LIMITED SLOTS</span>
-                        <div class="banner-title">Purple Clash Duo Scrim</div>
+                        <span class="badge-tag">DUO CLASH • 24 TEAMS</span>
+                        <div class="banner-title">Royal Clash Duo Scrim</div>
                         <div class="banner-sub">Purgatory map • 24 teams • ₹350 pool</div>
                     </div>
                 </div>
@@ -324,8 +324,8 @@
                     <img src="image4.png" alt="Featured Tournament Banner 4">
                     <div class="banner-overlay">
                         <span class="badge-tag">SQUAD CUP • ALPINE</span>
-                        <div class="banner-title">Cute Danger Squad Cup</div>
-                        <div class="banner-sub">12 squads • ₹800 prize pool • Entry ₹40</div>
+                        <div class="banner-title">Royal Squad Cup</div>
+                        <div class="banner-sub">48 slots • ₹800 prize pool • Entry ₹40</div>
                     </div>
                 </div>
                 <div class="banner-slide">
@@ -379,8 +379,10 @@
     <!-- ALL TOURNAMENTS VIEW -->
     <section id="view-tournaments" class="view-panel">
         <div class="sec-head">
-            <h2 class="sec-title">All Tournaments</h2>
-            <button type="button" class="view-all-btn" onclick="switchView('home')">Back Home</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="page-back-btn" onclick="switchView('home')" aria-label="Back">&lt;</button>
+                <h2 class="sec-title">All Tournaments</h2>
+            </div>
         </div>
 
         <div class="status-tabs" id="statusTabs">
@@ -408,7 +410,10 @@
     <!-- MY JOINED MATCHES VIEW -->
     <section id="view-matches" class="view-panel">
         <div class="sec-head">
-            <h2 class="sec-title">My Joined Matches</h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="page-back-btn" onclick="switchView('home')" aria-label="Back">&lt;</button>
+                <h2 class="sec-title">My Joined Matches</h2>
+            </div>
             <button type="button" class="view-all-btn" onclick="openAllTournaments()">+ Browse All</button>
         </div>
         <div id="joinedMatchesContainer"></div>
@@ -416,6 +421,14 @@
 
     <!-- WALLET VIEW -->
     <section id="view-wallet" class="view-panel">
+        <div class="sec-head" style="margin-top:0;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="page-back-btn" onclick="switchView('home')" aria-label="Back">&lt;</button>
+                <h2 class="sec-title">Wallet</h2>
+            </div>
+            <a class="view-all-btn" href="prize.html" style="text-decoration:none;">Prize Panel</a>
+        </div>
+
         <div class="info-card">
             <div style="font-size:12px; color:var(--muted);">Available Wallet Balance</div>
             <div class="bal-big">₹<span id="walletBigVal">0</span></div>
@@ -438,13 +451,21 @@
 
     <!-- PROFILE VIEW -->
     <section id="view-profile" class="view-panel">
+        <div class="sec-head" style="margin-top:0;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="page-back-btn" onclick="switchView('home')" aria-label="Back">&lt;</button>
+                <h2 class="sec-title">Profile</h2>
+            </div>
+        </div>
+
         <div class="info-card">
             <div style="font-size:17px; font-weight:800;" id="profName">Player</div>
             <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="profEmail"></div>
             <div style="font-size:12.5px; color:var(--muted); margin-top:8px;">
                 Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong>
             </div>
-            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="logoutUser()">Sign Out</button>
+            <a class="btn-pri" href="prize.html" style="display:block; text-align:center; text-decoration:none; margin-top:12px;">Open Prize Distribution (prize.html)</a>
+            <button type="button" class="btn-sec" style="width:100%; margin-top:10px;" onclick="logoutUser()">Sign Out</button>
         </div>
     </section>
 </div>
@@ -511,16 +532,22 @@
 <!-- JOIN MATCH BOTTOM SHEET -->
 <div class="sheet-backdrop" id="joinSheet" onclick="backdropClose(event, 'joinSheet')">
     <div class="sheet">
-        <div class="sheet-title" id="sheetMatchTitle">Join Tournament</div>
-        <div class="sheet-sub" id="sheetMatchSub">Select seat/slot and enter In-Game Name &amp; UID</div>
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title" id="sheetMatchTitle">Join Tournament</div>
+                <div class="sheet-sub" id="sheetMatchSub" style="margin-bottom:0;">Tap a slot box (Red = FULL) and enter IGN &amp; UID</div>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeSheet('joinSheet')" aria-label="Close">&lt;</button>
+        </div>
 
         <div class="field">
-            <label for="seatSelect">Select Seat / Slot</label>
-            <select id="seatSelect"></select>
+            <label>Select Seat / Slot Box</label>
+            <div class="slot-groups-wrap" id="seatBoxesContainer"></div>
+            <select id="seatSelect" style="display:none;"></select>
         </div>
         <div class="field">
             <label for="ignInput">In-Game Name (IGN)</label>
-            <input type="text" id="ignInput" placeholder="e.g. CuteDangerYT">
+            <input type="text" id="ignInput" placeholder="e.g. RoyalPlayerYT">
         </div>
         <div class="field">
             <label for="uidInput">Free Fire UID</label>
@@ -682,7 +709,7 @@ function copyDepositUpi() {
 
 function renderDepositQr(amt) {
     const upi = getActiveDepositUpi();
-    const payee = (window.state && state.upiConfig && state.upiConfig.payeeName) ? state.upiConfig.payeeName : "Purple Arena";
+    const payee = (window.state && state.upiConfig && state.upiConfig.payeeName) ? state.upiConfig.payeeName : "Royal Arena";
     const note = (window.state && state.upiConfig && state.upiConfig.note) ? state.upiConfig.note : "Wallet Deposit";
     const params = `pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(note)}`;
     const upiIntent = `upi://pay?${params}`;
@@ -759,6 +786,7 @@ auth.onAuthStateChanged((user) => {
         return;
     }
     state.user = user;
+    syncAlertUI();
     const pName = document.getElementById("profName");
     const pEmail = document.getElementById("profEmail");
     if (pName) pName.textContent = user.displayName || "Player";
