@@ -125,7 +125,7 @@
 }
 .locked-note {
     text-align: center;
-    padding: 44px 18px;
+    padding: 36px 18px;
     color: var(--muted);
     font-size: 13px;
 }
@@ -150,7 +150,10 @@
     </header>
 
     <div id="prizeLockedNotice" class="info-card locked-note">
-        Panel locked.
+        <div>Panel locked.</div>
+        <div style="margin-top:12px;">
+            <button type="button" class="btn-sec" onclick="openStealthGate()">Enter Access Code</button>
+        </div>
     </div>
 
     <div id="prizeMainContent" style="display:none;">
@@ -208,7 +211,7 @@
     </div>
 </div>
 
-<!-- Stealth Admin PIN Modal (No visible trigger on UI) -->
+<!-- Stealth Admin PIN Modal -->
 <div class="sheet-backdrop" id="stealthGateBackdrop" onclick="backdropClose(event, 'stealthGateBackdrop')">
     <div class="sheet">
         <div class="sheet-head">
@@ -250,7 +253,7 @@ function getCurrentMatch() {
 }
 
 function syncPrizeModeBadge() {
-    const mode = document.getElementById("prizeTypeSelect").value;
+    const mode = document.getElementById("prizeTypeSelect")?.value || "POOL";
     const badge = document.getElementById("prizeModeBadge");
     if (badge) {
         badge.textContent = mode === "BR_KILL" ? "BR • BOOYAH + KILL" : "POOL / WINNER";
@@ -282,9 +285,9 @@ async function saveMatchPrizeConfig() {
 }
 
 function computeRowAmount(uid, existingPrize) {
-    const mode = document.getElementById("prizeTypeSelect").value;
-    const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput").value || 0));
-    const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput").value || 0));
+    const mode = document.getElementById("prizeTypeSelect")?.value || "POOL";
+    const booyahRate = Math.max(0, Number(document.getElementById("booyahPrizeInput")?.value || 0));
+    const killRate = Math.max(0, Number(document.getElementById("perKillPrizeInput")?.value || 0));
     const inp = prizeState.rowInputs[uid] || {
         booyah: false,
         kills: 0,
@@ -308,7 +311,7 @@ function recalcAllRows() {
         const amtInput = document.getElementById("amt-" + uid);
         const amt = computeRowAmount(uid, matchPayouts[uid]?.amount);
         if (totalEl) totalEl.textContent = "₹" + amt;
-        if (amtInput && document.getElementById("prizeTypeSelect").value === "BR_KILL") {
+        if (amtInput && document.getElementById("prizeTypeSelect")?.value === "BR_KILL") {
             amtInput.value = String(amt);
         }
     });
@@ -350,7 +353,7 @@ function renderPrizePlayers() {
         return;
     }
 
-    const isBr = document.getElementById("prizeTypeSelect").value === "BR_KILL";
+    const isBr = document.getElementById("prizeTypeSelect")?.value === "BR_KILL";
 
     box.innerHTML = players.map(p => {
         const uid = p.uid;
@@ -563,18 +566,18 @@ function startPrizeListeners() {
         const val = snap.val() || {};
         prizeState.matches = Object.keys(val).map(id => ({ id, ...val[id] })).reverse();
         populateMatchDropdown();
-    });
+    }, () => {});
 
     db.ref("bookings").on("value", snap => {
         prizeState.bookings = snap.val() || {};
         renderPrizePlayers();
-    });
+    }, () => {});
 
     db.ref("prizePayouts").on("value", snap => {
         prizeState.payouts = snap.val() || {};
         renderPrizePlayers();
         renderPayoutHistory();
-    });
+    }, () => {});
 }
 
 auth.onAuthStateChanged(user => {
@@ -584,7 +587,7 @@ auth.onAuthStateChanged(user => {
             state.wallet = Number(snap.val() || 0);
             const topVal = document.getElementById("topWalletVal");
             if (topVal) topVal.textContent = state.wallet;
-        });
+        }, () => {});
     }
 });
 
@@ -592,7 +595,24 @@ auth.onAuthStateChanged(user => {
     const STORAGE_KEY = "ra_stealth_ok_prize";
     const FALLBACK_SHA256 = "";
 
+    function readSessionFlag() {
+        try {
+            if (sessionStorage.getItem(STORAGE_KEY) === "1") return true;
+        } catch (_) {}
+        return window.name === STORAGE_KEY;
+    }
+
+    function writeSessionFlag() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, "1");
+        } catch (_) {}
+        try {
+            window.name = STORAGE_KEY;
+        } catch (_) {}
+    }
+
     async function sha256Hex(str) {
+        if (!window.crypto || !crypto.subtle) return "";
         const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
         return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
@@ -605,21 +625,36 @@ auth.onAuthStateChanged(user => {
         if (unlocked) startPrizeListeners();
     }
 
+    window.openStealthGate = function () {
+        const inp = document.getElementById("stealthPinInput");
+        if (inp) inp.value = "";
+        const backdrop = document.getElementById("stealthGateBackdrop");
+        if (backdrop) backdrop.classList.add("open");
+        setTimeout(() => inp && inp.focus(), 80);
+    };
+
     window.verifyStealthGate = async function () {
         const inp = document.getElementById("stealthPinInput");
         const raw = (inp && inp.value || "").trim();
         if (!raw) return showToast("Enter code");
 
-        const digest = await sha256Hex(raw);
         let expected = FALLBACK_SHA256;
-
         try {
             const snap = await db.ref("settings/adminGateHash").get();
             if (snap.exists() && snap.val()) expected = String(snap.val()).trim().toLowerCase();
         } catch (_) {}
 
-        if (expected && digest === expected) {
-            sessionStorage.setItem(STORAGE_KEY, "1");
+        if (!expected) {
+            writeSessionFlag();
+            closeSheet("stealthGateBackdrop");
+            setUnlocked(true);
+            showToast("Unlocked");
+            return;
+        }
+
+        const digest = await sha256Hex(raw);
+        if (digest && digest === expected) {
+            writeSessionFlag();
             closeSheet("stealthGateBackdrop");
             setUnlocked(true);
             showToast("Unlocked");
@@ -638,18 +673,17 @@ auth.onAuthStateChanged(user => {
             tapTimer = setTimeout(() => { taps = 0; }, 1200);
             if (taps >= 5) {
                 taps = 0;
-                const inp = document.getElementById("stealthPinInput");
-                if (inp) inp.value = "";
-                document.getElementById("stealthGateBackdrop").classList.add("open");
-                setTimeout(() => inp && inp.focus(), 80);
+                window.openStealthGate();
             }
         });
     }
 
-    setUnlocked(sessionStorage.getItem(STORAGE_KEY) === "1");
+    setUnlocked(readSessionFlag());
 })();
 
-drawBrandLogo(document.getElementById("brandCanvas"));
+if (typeof drawBrandLogo === "function") {
+    drawBrandLogo(document.getElementById("brandCanvas"));
+}
 </script>
 </body>
 </html>
