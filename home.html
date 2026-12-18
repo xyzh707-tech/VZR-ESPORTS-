@@ -480,6 +480,11 @@
         <div class="dep-history-list" id="depositHistoryList"></div>
 
         <div class="sec-head">
+            <h2 class="sec-title">Withdrawal History</h2>
+        </div>
+        <div class="dep-history-list" id="withdrawHistoryList"></div>
+
+        <div class="sec-head">
             <h2 class="sec-title">Recent Activity</h2>
         </div>
         <div id="txList"></div>
@@ -675,7 +680,7 @@
 <!-- FULLSCREEN DEPOSIT FLOW -->
 <div class="dep-fullscreen" id="depositSheet">
     <div class="dep-topbar">
-        <button type="button" class="dep-back-btn" onclick="closeDepositFullscreen()" aria-label="Back">&lt;</button>
+        <button type="button" class="dep-back-btn" id="depBackBtn" onclick="closeDepositFullscreen()" aria-label="Back">&lt;</button>
         <div class="dep-top-title">Add Money</div>
         <div class="dep-timer-pill" id="depTimerText">05:00</div>
     </div>
@@ -727,7 +732,7 @@
 
             <input type="text" class="utr-underline" id="depUtr" inputmode="numeric" placeholder="Enter 12-digit UTR">
 
-            <button type="button" class="btn-pri" onclick="submitDepositRequest()">Submit UTR</button>
+            <button type="button" class="btn-pri" id="submitUtrBtn" onclick="submitDepositRequest()">Submit UTR</button>
         </div>
     </div>
 </div>
@@ -762,323 +767,372 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="app.js"></script>
 <script>
-const DEPOSIT_UPI_ID = "fbnanbspt@ptyes";
-const WITHDRAW_MIN = 20;
-const WITHDRAW_MAX = 20000;
-let _qrTimer = null;
-let _depCountdown = null;
-let _depSecondsLeft = 300;
-let _cachedWithdrawPinHash = "";
+(() => {
+    const DEPOSIT_UPI_ID = "fbnanbspt@ptyes";
+    const WITHDRAW_MIN = 20;
+    const WITHDRAW_MAX = 20000;
+    let _qrTimer = null;
+    let _depCountdown = null;
+    let _depSecondsLeft = 300;
+    let _cachedWithdrawPinHash = "";
+    let _submittingDeposit = false;
 
-async function hashPin(pin) {
-    if (window.crypto && crypto.subtle) {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-    return "plain:" + pin;
-}
-
-async function getUserWithdrawPinHash(uid) {
-    if (!uid) return "";
-    const snap = await db.ref(`users/${uid}/withdrawPinHash`).get();
-    _cachedWithdrawPinHash = snap.exists() ? String(snap.val() || "") : "";
-    return _cachedWithdrawPinHash;
-}
-
-function updatePinStatusUI(hasPin) {
-    const el = document.getElementById("wdPinStatusText");
-    if (!el) return;
-    el.textContent = hasPin ? "Set ✓" : "Not Set";
-    el.style.color = hasPin ? "var(--ok)" : "var(--danger)";
-}
-
-window.openWithdrawPinSheet = function () {
-    const n = document.getElementById("wdNewPin");
-    const c = document.getElementById("wdConfirmPin");
-    if (n) n.value = "";
-    if (c) c.value = "";
-    document.getElementById("withdrawPinSheet").classList.add("open");
-};
-
-window.saveWithdrawPin = async function () {
-    const user = auth.currentUser;
-    if (!user) return showToast("Please sign in first");
-    const pin = (document.getElementById("wdNewPin")?.value || "").trim();
-    const confirmPin = (document.getElementById("wdConfirmPin")?.value || "").trim();
-
-    if (!/^\d{4,6}$/.test(pin)) {
-        return showToast("PIN 4 se 6 digits ka hona chahiye");
-    }
-    if (pin !== confirmPin) {
-        return showToast("Dono PIN match nahi kar rahe");
+    async function hashPin(pin) {
+        if (window.crypto && crypto.subtle) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+        return "plain:" + pin;
     }
 
-    const btn = document.getElementById("saveWithdrawPinBtn");
-    if (btn) btn.disabled = true;
-    try {
-        const digest = await hashPin(pin);
-        await db.ref(`users/${user.uid}/withdrawPinHash`).set(digest);
-        _cachedWithdrawPinHash = digest;
-        updatePinStatusUI(true);
-        closeSheet("withdrawPinSheet");
-        showToast("Withdrawal PIN set ho gaya");
-    } catch (err) {
-        showToast("PIN save failed: " + (err.message || err));
-    } finally {
-        if (btn) btn.disabled = false;
-    }
-};
-
-window.openWithdrawSheet = async function () {
-    const user = auth.currentUser;
-    if (!user) return showToast("Please sign in first");
-
-    const hash = await getUserWithdrawPinHash(user.uid);
-    updatePinStatusUI(Boolean(hash));
-
-    if (!hash) {
-        showToast("Pehle withdrawal PIN set karo");
-        openWithdrawPinSheet();
-        return;
+    async function getUserWithdrawPinHash(uid) {
+        if (!uid) return "";
+        const snap = await db.ref(`users/${uid}/withdrawPinHash`).get();
+        _cachedWithdrawPinHash = snap.exists() ? String(snap.val() || "") : "";
+        return _cachedWithdrawPinHash;
     }
 
-    const upi = document.getElementById("wdUpiId");
-    const cupi = document.getElementById("wdConfirmUpiId");
-    const amt = document.getElementById("wdAmount");
-    const pin = document.getElementById("wdPinInput");
-    if (upi) upi.value = "";
-    if (cupi) cupi.value = "";
-    if (amt) amt.value = "";
-    if (pin) pin.value = "";
-    document.getElementById("withdrawSheet").classList.add("open");
-};
-
-window.submitWithdrawRequest = async function () {
-    const user = auth.currentUser;
-    if (!user) return showToast("Please sign in first");
-
-    const upi = (document.getElementById("wdUpiId")?.value || "").trim().toLowerCase();
-    const confirmUpi = (document.getElementById("wdConfirmUpiId")?.value || "").trim().toLowerCase();
-    const amount = Number((document.getElementById("wdAmount")?.value || "").trim());
-    const pin = (document.getElementById("wdPinInput")?.value || "").trim();
-
-    if (!upi || !upi.includes("@")) {
-        return showToast("Valid UPI ID enter karo");
-    }
-    if (upi !== confirmUpi) {
-        return showToast("UPI ID aur Confirm UPI ID match nahi kar rahe");
-    }
-    if (!Number.isFinite(amount) || amount < WITHDRAW_MIN || amount > WITHDRAW_MAX) {
-        return showToast(`Amount ₹${WITHDRAW_MIN} se ₹${WITHDRAW_MAX} ke beech hona chahiye`);
-    }
-    if (!/^\d{4,6}$/.test(pin)) {
-        return showToast("Valid withdrawal PIN enter karo");
+    function updatePinStatusUI(hasPin) {
+        const el = document.getElementById("wdPinStatusText");
+        if (!el) return;
+        el.textContent = hasPin ? "Set ✓" : "Not Set";
+        el.style.color = hasPin ? "var(--ok)" : "var(--danger)";
     }
 
-    const storedHash = await getUserWithdrawPinHash(user.uid);
-    if (!storedHash) {
-        closeSheet("withdrawSheet");
-        openWithdrawPinSheet();
-        return showToast("Pehle withdrawal PIN set karo");
-    }
+    window.openWithdrawPinSheet = function () {
+        const n = document.getElementById("wdNewPin");
+        const c = document.getElementById("wdConfirmPin");
+        if (n) n.value = "";
+        if (c) c.value = "";
+        document.getElementById("withdrawPinSheet")?.classList.add("open");
+    };
 
-    const enteredHash = await hashPin(pin);
-    if (enteredHash !== storedHash) {
-        return showToast("Galat withdrawal PIN");
-    }
+    window.saveWithdrawPin = async function () {
+        const user = auth.currentUser;
+        if (!user) return showToast("Please sign in first");
+        const pin = (document.getElementById("wdNewPin")?.value || "").trim();
+        const confirmPin = (document.getElementById("wdConfirmPin")?.value || "").trim();
 
-    const btn = document.getElementById("submitWithdrawBtn");
-    if (btn) btn.disabled = true;
+        if (!/^\d{4,6}$/.test(pin)) return showToast("PIN 4 se 6 digits ka hona chahiye");
+        if (pin !== confirmPin) return showToast("Dono PIN match nahi kar rahe");
 
-    try {
-        const walletRef = db.ref(`users/${user.uid}/wallet`);
-        const txResult = await walletRef.transaction(curr => {
-            const bal = Number(curr || 0);
-            if (bal < amount) return;
-            return bal - amount;
-        });
+        const btn = document.getElementById("saveWithdrawPinBtn");
+        if (btn) btn.disabled = true;
+        try {
+            const digest = await hashPin(pin);
+            await db.ref(`users/${user.uid}/withdrawPinHash`).set(digest);
+            _cachedWithdrawPinHash = digest;
+            updatePinStatusUI(true);
+            window.closeSheet("withdrawPinSheet");
+            showToast("Withdrawal PIN set ho gaya");
+        } catch (err) {
+            showToast("PIN save failed: " + (err.message || err));
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
 
-        if (!txResult.committed) {
-            return showToast("Insufficient wallet balance");
+    window.openWithdrawSheet = async function () {
+        const user = auth.currentUser;
+        if (!user) return showToast("Please sign in first");
+
+        const hash = await getUserWithdrawPinHash(user.uid);
+        updatePinStatusUI(Boolean(hash));
+        if (!hash) {
+            showToast("Pehle withdrawal PIN set karo");
+            window.openWithdrawPinSheet();
+            return;
         }
 
-        const reqRef = db.ref("withdrawalRequests").push();
-        const ign = (state.profile && state.profile.ign) || user.displayName || "Player";
-        const now = Date.now();
-
-        await reqRef.set({
-            id: reqRef.key,
-            uid: user.uid,
-            ign,
-            upi,
-            amount,
-            status: "PENDING",
-            createdAt: now
+        ["wdUpiId", "wdConfirmUpiId", "wdAmount", "wdPinInput"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
         });
+        document.getElementById("withdrawSheet")?.classList.add("open");
+    };
 
-        const txRef = db.ref(`walletTransactions/${user.uid}`).push();
-        await txRef.set({
-            id: txRef.key,
-            type: "WITHDRAWAL_REQUEST",
-            requestId: reqRef.key,
-            upi,
-            amount: -amount,
-            status: "PENDING",
-            createdAt: now
-        });
+    window.submitWithdrawRequest = async function () {
+        const user = auth.currentUser;
+        if (!user) return showToast("Please sign in first");
 
-        closeSheet("withdrawSheet");
-        showToast(`₹${amount} withdrawal request submitted`);
-    } catch (err) {
-        showToast("Withdrawal failed: " + (err.message || err));
-    } finally {
-        if (btn) btn.disabled = false;
+        const upi = (document.getElementById("wdUpiId")?.value || "").trim().toLowerCase();
+        const confirmUpi = (document.getElementById("wdConfirmUpiId")?.value || "").trim().toLowerCase();
+        const amount = Number((document.getElementById("wdAmount")?.value || "").trim());
+        const pin = (document.getElementById("wdPinInput")?.value || "").trim();
+
+        if (!upi || !upi.includes("@")) return showToast("Valid UPI ID enter karo");
+        if (upi !== confirmUpi) return showToast("UPI ID aur Confirm UPI ID match nahi kar rahe");
+        if (!Number.isFinite(amount) || amount < WITHDRAW_MIN || amount > WITHDRAW_MAX) {
+            return showToast(`Amount ₹${WITHDRAW_MIN} se ₹${WITHDRAW_MAX} ke beech hona chahiye`);
+        }
+        if (!/^\d{4,6}$/.test(pin)) return showToast("Valid withdrawal PIN enter karo");
+
+        const storedHash = await getUserWithdrawPinHash(user.uid);
+        if (!storedHash) {
+            window.closeSheet("withdrawSheet");
+            window.openWithdrawPinSheet();
+            return showToast("Pehle withdrawal PIN set karo");
+        }
+
+        const enteredHash = await hashPin(pin);
+        if (enteredHash !== storedHash) return showToast("Galat withdrawal PIN");
+
+        const btn = document.getElementById("submitWithdrawBtn");
+        if (btn) btn.disabled = true;
+
+        try {
+            const txResult = await db.ref(`users/${user.uid}/wallet`).transaction(curr => {
+                const bal = Number(curr || 0);
+                if (bal < amount) return;
+                return bal - amount;
+            });
+
+            if (!txResult.committed) return showToast("Insufficient wallet balance");
+
+            const reqRef = db.ref("withdrawalRequests").push();
+            const ign = (window.state && window.state.playerIgn) || user.displayName || "Player";
+            const now = Date.now();
+
+            await reqRef.set({
+                id: reqRef.key,
+                uid: user.uid,
+                ign,
+                upi,
+                amount,
+                status: "PENDING",
+                createdAt: now
+            });
+
+            const txRef = db.ref(`walletTransactions/${user.uid}`).push();
+            await txRef.set({
+                id: txRef.key,
+                type: "WITHDRAWAL_REQUEST",
+                requestId: reqRef.key,
+                upi,
+                amount: -amount,
+                status: "PENDING",
+                createdAt: now
+            });
+
+            window.closeSheet("withdrawSheet");
+            showToast(`₹${amount} withdrawal request submitted`);
+        } catch (err) {
+            showToast("Withdrawal failed: " + (err.message || err));
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    function getActiveDepositUpi() {
+        const cfg = (window.state && window.state.upiConfig && window.state.upiConfig.upiId) ? window.state.upiConfig.upiId.trim() : "";
+        return cfg || DEPOSIT_UPI_ID;
     }
-};
 
-function getActiveDepositUpi() {
-    const cfg = (window.state && state.upiConfig && state.upiConfig.upiId) ? state.upiConfig.upiId.trim() : "";
-    return cfg || DEPOSIT_UPI_ID;
-}
+    function setDepStep(step) {
+        document.getElementById("depStepAmount")?.classList.toggle("active", step === "amount");
+        document.getElementById("depStepLoading")?.classList.toggle("active", step === "loading");
+        document.getElementById("depStepQr")?.classList.toggle("active", step === "qr");
+    }
 
-function setDepStep(step) {
-    document.getElementById("depStepAmount").classList.toggle("active", step === "amount");
-    document.getElementById("depStepLoading").classList.toggle("active", step === "loading");
-    document.getElementById("depStepQr").classList.toggle("active", step === "qr");
-}
+    function formatTimer(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+    }
 
-function formatTimer(sec) {
-    const m = String(Math.floor(sec / 60)).padStart(2, "0");
-    const s = String(sec % 60).padStart(2, "0");
-    return `${m}:${s}`;
-}
+    function startFiveMinTimer() {
+        clearInterval(_depCountdown);
+        _depSecondsLeft = 300;
+        const label = document.getElementById("depTimerText");
+        if (label) label.textContent = formatTimer(_depSecondsLeft);
 
-function startFiveMinTimer() {
-    clearInterval(_depCountdown);
-    _depSecondsLeft = 300;
-    const label = document.getElementById("depTimerText");
-    if (label) label.textContent = formatTimer(_depSecondsLeft);
+        _depCountdown = setInterval(() => {
+            _depSecondsLeft -= 1;
+            if (label) label.textContent = formatTimer(Math.max(0, _depSecondsLeft));
+            if (_depSecondsLeft <= 0) {
+                clearInterval(_depCountdown);
+                showToast("QR expired. Please generate again.");
+                setDepStep("amount");
+            }
+        }, 1000);
+    }
 
-    _depCountdown = setInterval(() => {
-        _depSecondsLeft -= 1;
-        if (label) label.textContent = formatTimer(Math.max(0, _depSecondsLeft));
-        if (_depSecondsLeft <= 0) {
+    window.closeDepositFullscreen = function () {
+        try {
+            clearTimeout(_qrTimer);
             clearInterval(_depCountdown);
-            showToast("QR expired. Please generate again.");
-            setDepStep("amount");
+            _qrTimer = null;
+            _depCountdown = null;
+            const genBtn = document.getElementById("generateQrBtn");
+            if (genBtn) genBtn.disabled = false;
+            const sheet = document.getElementById("depositSheet");
+            if (sheet) sheet.classList.remove("open");
+        } catch (_) {
+            const sheet = document.getElementById("depositSheet");
+            if (sheet) sheet.style.display = "none";
         }
-    }, 1000);
-}
+    };
 
-function closeDepositFullscreen() {
-    clearTimeout(_qrTimer);
-    clearInterval(_depCountdown);
-    document.getElementById("depositSheet").classList.remove("open");
-}
+    window.copyDepositUpi = function () {
+        const upi = getActiveDepositUpi();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(upi).then(() => showToast("UPI copied")).catch(() => showToast(upi));
+        } else {
+            showToast(upi);
+        }
+    };
 
-function copyDepositUpi() {
-    const upi = getActiveDepositUpi();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(upi)
-            .then(() => showToast("UPI copied"))
-            .catch(() => showToast(upi));
-    } else {
-        showToast(upi);
-    }
-}
+    function renderDepositQr(amt) {
+        const upi = getActiveDepositUpi();
+        const payee = (window.state && window.state.upiConfig && window.state.upiConfig.payeeName) ? window.state.upiConfig.payeeName : "Royal Arena";
+        const note = (window.state && window.state.upiConfig && window.state.upiConfig.note) ? window.state.upiConfig.note : "Wallet Deposit";
+        const params = `pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(note)}`;
+        const upiIntent = `upi://pay?${params}`;
 
-function renderDepositQr(amt) {
-    const upi = getActiveDepositUpi();
-    const payee = (window.state && state.upiConfig && state.upiConfig.payeeName) ? state.upiConfig.payeeName : "Royal Arena";
-    const note = (window.state && state.upiConfig && state.upiConfig.note) ? state.upiConfig.note : "Wallet Deposit";
-    const params = `pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(amt)}&cu=INR&tn=${encodeURIComponent(note)}`;
-    const upiIntent = `upi://pay?${params}`;
+        const box = document.getElementById("depositQrBox");
+        if (box) {
+            box.innerHTML = "";
+            try {
+                if (typeof QRCode !== "undefined") {
+                    new QRCode(box, {
+                        text: upiIntent,
+                        width: 184,
+                        height: 184,
+                        colorDark: "#07050d",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } else {
+                    box.textContent = upi;
+                }
+            } catch (_) {
+                box.textContent = upi;
+            }
+        }
 
-    const box = document.getElementById("depositQrBox");
-    box.innerHTML = "";
-    if (typeof QRCode !== "undefined") {
-        new QRCode(box, {
-            text: upiIntent,
-            width: 184,
-            height: 184,
-            colorDark: "#07050d",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
-        });
-    }
+        const amtEl = document.getElementById("qrAmtText");
+        const upiEl = document.getElementById("qrUpiText");
+        if (amtEl) amtEl.textContent = "₹" + amt;
+        if (upiEl) upiEl.textContent = upi;
 
-    document.getElementById("qrAmtText").textContent = "₹" + amt;
-    document.getElementById("qrUpiText").textContent = upi;
+        const paytm = document.getElementById("upiAppPaytm");
+        const phonepe = document.getElementById("upiAppPhonepe");
+        const fampay = document.getElementById("upiAppFampay");
+        if (paytm) paytm.href = `paytmmp://pay?${params}`;
+        if (phonepe) phonepe.href = `phonepe://pay?${params}`;
+        if (fampay) fampay.href = upiIntent;
 
-    const paytm = document.getElementById("upiAppPaytm");
-    const phonepe = document.getElementById("upiAppPhonepe");
-    const fampay = document.getElementById("upiAppFampay");
-    if (paytm) paytm.href = `paytmmp://pay?${params}`;
-    if (phonepe) phonepe.href = `phonepe://pay?${params}`;
-    if (fampay) fampay.href = upiIntent;
-
-    setDepStep("qr");
-    startFiveMinTimer();
-}
-
-function startDepositQrGeneration() {
-    const amtInput = document.getElementById("depAmount");
-    const rawAmt = (amtInput && amtInput.value || "").trim();
-    if (typeof handleSecretDepositRoute === "function" && handleSecretDepositRoute(rawAmt)) {
-        return;
+        setDepStep("qr");
+        startFiveMinTimer();
     }
 
-    const amt = Number(rawAmt);
-    if (!amt || amt < 10) {
-        showToast("Enter amount (min ₹10)");
-        return;
-    }
+    window.startDepositQrGeneration = function () {
+        const amtInput = document.getElementById("depAmount");
+        const rawAmt = (amtInput && amtInput.value || "").trim();
+        if (typeof window.handleSecretDepositRoute === "function" && window.handleSecretDepositRoute(rawAmt)) {
+            return;
+        }
 
-    clearTimeout(_qrTimer);
-    setDepStep("loading");
+        const amt = Number(rawAmt);
+        if (!Number.isFinite(amt) || amt < 10) {
+            return showToast("Enter amount (min ₹10)");
+        }
 
-    _qrTimer = setTimeout(() => {
-        renderDepositQr(amt);
-    }, 2400);
-}
+        const genBtn = document.getElementById("generateQrBtn");
+        if (genBtn) genBtn.disabled = true;
 
-window.openDepositSheet = function () {
-    clearTimeout(_qrTimer);
-    clearInterval(_depCountdown);
-    _depSecondsLeft = 300;
-    const timer = document.getElementById("depTimerText");
-    if (timer) timer.textContent = "05:00";
-    const amt = document.getElementById("depAmount");
-    const utr = document.getElementById("depUtr");
-    if (amt) amt.value = "";
-    if (utr) utr.value = "";
-    setDepStep("amount");
-    document.getElementById("depositSheet").classList.add("open");
-};
+        clearTimeout(_qrTimer);
+        setDepStep("loading");
 
-window.closeSheet = function (id) {
-    if (id === "depositSheet") {
-        closeDepositFullscreen();
-        return;
-    }
-    const el = document.getElementById(id);
-    if (el) el.classList.remove("open");
-};
+        _qrTimer = setTimeout(() => {
+            try {
+                renderDepositQr(amt);
+            } finally {
+                if (genBtn) genBtn.disabled = false;
+            }
+        }, 900);
+    };
 
-auth.onAuthStateChanged((user) => {
-    if (!user) {
-        window.location.href = "index.html";
-        return;
-    }
-    state.user = user;
-    syncAlertUI();
-    const pName = document.getElementById("profName");
-    const pEmail = document.getElementById("profEmail");
-    if (pName) pName.textContent = user.displayName || "Player";
-    if (pEmail) pEmail.textContent = user.email || "";
-    getUserWithdrawPinHash(user.uid).then(h => updatePinStatusUI(Boolean(h))).catch(() => {});
-    startRealtimeListeners(user);
-});
+    window.submitDepositRequest = async function () {
+        if (_submittingDeposit) return;
+        const user = auth.currentUser;
+        if (!user) return showToast("Please sign in first");
+
+        const amt = Number((document.getElementById("depAmount")?.value || "").trim());
+        const utr = (document.getElementById("depUtr")?.value || "").trim();
+        if (!Number.isFinite(amt) || amt < 10) return showToast("Invalid amount");
+        if (!/^\d{8,20}$/.test(utr)) return showToast("Enter valid 12-digit UTR");
+
+        const btn = document.getElementById("submitUtrBtn");
+        _submittingDeposit = true;
+        if (btn) btn.disabled = true;
+
+        try {
+            const reqRef = db.ref("depositRequests").push();
+            await reqRef.set({
+                id: reqRef.key,
+                uid: user.uid,
+                name: user.displayName || "Player",
+                amount: amt,
+                utr,
+                status: "PENDING",
+                createdAt: Date.now()
+            });
+            showToast("UTR submitted for verification");
+            window.closeDepositFullscreen();
+        } catch (err) {
+            showToast("Submit failed: " + (err.message || err));
+        } finally {
+            _submittingDeposit = false;
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.openDepositSheet = function () {
+        clearTimeout(_qrTimer);
+        clearInterval(_depCountdown);
+        _depSecondsLeft = 300;
+        const timer = document.getElementById("depTimerText");
+        if (timer) timer.textContent = "05:00";
+        const amt = document.getElementById("depAmount");
+        const utr = document.getElementById("depUtr");
+        const genBtn = document.getElementById("generateQrBtn");
+        if (amt) amt.value = "";
+        if (utr) utr.value = "";
+        if (genBtn) genBtn.disabled = false;
+        setDepStep("amount");
+        const sheet = document.getElementById("depositSheet");
+        if (sheet) {
+            sheet.style.display = "";
+            sheet.classList.add("open");
+        }
+    };
+
+    window.closeSheet = function (id) {
+        if (id === "depositSheet") {
+            window.closeDepositFullscreen();
+            return;
+        }
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+    };
+
+    auth.onAuthStateChanged((user) => {
+        if (!user) {
+            window.location.replace("index.html");
+            return;
+        }
+        window.state = window.state || {};
+        window.state.user = user;
+        if (typeof syncAlertUI === "function") syncAlertUI();
+        const pName = document.getElementById("profName");
+        const pEmail = document.getElementById("profEmail");
+        if (pName) pName.textContent = user.displayName || "Player";
+        if (pEmail) pEmail.textContent = user.email || "";
+        getUserWithdrawPinHash(user.uid).then(h => updatePinStatusUI(Boolean(h))).catch(() => {});
+        if (typeof startRealtimeListeners === "function") startRealtimeListeners(user);
+    });
+})();
 </script>
 </body>
 </html>
