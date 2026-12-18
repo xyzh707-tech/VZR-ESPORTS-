@@ -480,8 +480,15 @@ function getSlotConfig(match) {
     return { mode, total, groupSize: 0, groups: 1, labelPrefix: "Seat" };
 }
 
+function isValidRoomValue(val) {
+    const s = String(val || "").trim();
+    if (!s) return false;
+    const low = s.toLowerCase();
+    return low !== "pending" && low !== "not released yet" && low !== "tbd" && low !== "-";
+}
+
 function hasRoomIdp(m) {
-    return Boolean((m && String(m.roomId || "").trim()) || (m && String(m.roomPass || "").trim()));
+    return Boolean(m && (isValidRoomValue(m.roomId) || isValidRoomValue(m.roomPass)));
 }
 
 function buildMatchCardHTML(m) {
@@ -504,8 +511,9 @@ function buildMatchCardHTML(m) {
            </div>`
         : "";
 
-    const idpBadgeHTML = hasRoomIdp(m)
-        ? `<button type="button" class="idp-badge" onclick="jumpToIdp('${m.id}')">IDP</button>`
+    const idpReady = hasRoomIdp(m);
+    const idpBadgeHTML = alreadyJoined
+        ? `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${m.id}')">IDP</button>`
         : "";
 
     let btnText = "JOIN NOW";
@@ -833,11 +841,10 @@ function renderJoined() {
         const title = liveMatch.title || j.matchId;
         const mode = liveMatch.mode || "SOLO";
         const time = liveMatch.time || "Scheduled";
-        const roomId = liveMatch.roomId ? liveMatch.roomId : "Not Released Yet";
-        const roomPass = liveMatch.roomPass ? liveMatch.roomPass : "Not Released Yet";
-        const idpBtn = hasRoomIdp(liveMatch)
-            ? `<button type="button" class="idp-badge" onclick="jumpToIdp('${j.matchId}')">IDP</button>`
-            : "";
+        const roomId = isValidRoomValue(liveMatch.roomId) ? liveMatch.roomId : "Not Released Yet";
+        const roomPass = isValidRoomValue(liveMatch.roomPass) ? liveMatch.roomPass : "Not Released Yet";
+        const idpReady = hasRoomIdp(liveMatch);
+        const idpBtn = `<button type="button" class="idp-badge ${idpReady ? "idp-ready" : "idp-waiting"}" onclick="jumpToIdp('${j.matchId}')">IDP</button>`;
 
         return `
             <div class="match-card" id="joined-card-${j.matchId}">
