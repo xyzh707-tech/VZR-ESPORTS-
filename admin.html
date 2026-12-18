@@ -243,6 +243,17 @@ body {
     transform: scale(0.98);
 }
 
+.btn-sec {
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
 /* Match Item in Admin */
 .admin-match {
     background: var(--card);
@@ -433,6 +444,66 @@ body {
     cursor: pointer;
 }
 
+.locked-note {
+    text-align: center;
+    padding: 36px 18px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(4, 2, 10, 0.78);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+}
+
+.sheet-backdrop.open {
+    display: flex;
+}
+
+.sheet {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.sheet-title {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.sheet-sub {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.sheet-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+}
+
 .toast {
     position: fixed;
     bottom: 20px;
@@ -445,7 +516,7 @@ body {
     border-radius: 14px;
     font-size: 12.5px;
     font-weight: 600;
-    z-index: 50;
+    z-index: 70;
     display: none;
     max-width: 90%;
     text-align: center;
@@ -467,180 +538,210 @@ body {
         <span class="pill-tag">LIVE DB</span>
     </header>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-k">MATCHES</div>
-            <div class="stat-v" id="statMatches">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-k">PENDING UTR</div>
-            <div class="stat-v" id="statPending">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-k">WITHDRAWALS</div>
-            <div class="stat-v" id="statWithdraw">0</div>
+    <div id="adminLockedNotice" class="card locked-note">
+        <div>Panel locked.</div>
+        <div style="margin-top:12px;">
+            <button type="button" class="btn-sec" onclick="openAdminGate()">Enter Access Code</button>
         </div>
     </div>
 
-    <div class="sec-tabs">
-        <button type="button" class="sec-tab active" data-tab="matches" onclick="switchAdminTab('matches', this)">MATCHES</button>
-        <button type="button" class="sec-tab" data-tab="deposits" onclick="switchAdminTab('deposits', this)">DEPOSIT UTR</button>
-        <button type="button" class="sec-tab" data-tab="withdrawals" onclick="switchAdminTab('withdrawals', this)">WITHDRAWAL</button>
+    <div id="adminMainContent" style="display:none;">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-k">MATCHES</div>
+                <div class="stat-v" id="statMatches">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-k">PENDING UTR</div>
+                <div class="stat-v" id="statPending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-k">WITHDRAWALS</div>
+                <div class="stat-v" id="statWithdraw">0</div>
+            </div>
+        </div>
+
+        <div class="sec-tabs">
+            <button type="button" class="sec-tab active" data-tab="matches" onclick="switchAdminTab('matches', this)">MATCHES</button>
+            <button type="button" class="sec-tab" data-tab="deposits" onclick="switchAdminTab('deposits', this)">DEPOSIT UTR</button>
+            <button type="button" class="sec-tab" data-tab="withdrawals" onclick="switchAdminTab('withdrawals', this)">WITHDRAWAL</button>
+        </div>
+
+        <!-- MATCHES & CREATE FORM TAB -->
+        <section id="panel-matches" class="panel active">
+            <!-- UPI QR Deposit Config Card -->
+            <div class="card">
+                <div class="card-title">
+                    <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                    <span>Deposit UPI QR Settings</span>
+                </div>
+
+                <div class="field">
+                    <label for="upiIdInput">Merchant / Admin UPI ID</label>
+                    <input type="text" id="upiIdInput" placeholder="e.g. purplearena@okaxis">
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="upiNameInput">Payee Name</label>
+                        <input type="text" id="upiNameInput" placeholder="Purple Arena">
+                    </div>
+                    <div class="field">
+                        <label for="upiNoteInput">Payment Note</label>
+                        <input type="text" id="upiNoteInput" placeholder="Wallet Deposit">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-pri" onclick="saveUpiConfigDB()">Save UPI QR Config</button>
+            </div>
+
+            <!-- Social Links Card (Live Synced With Home Tournament Information) -->
+            <div class="card">
+                <div class="card-title">
+                    <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                    <span>Tournament Info Links (YT / Insta / WA)</span>
+                </div>
+
+                <div class="field">
+                    <label for="socYt">YouTube Link</label>
+                    <input type="url" id="socYt" placeholder="https://youtube.com/@yourchannel">
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="socIg">Instagram Link</label>
+                        <input type="url" id="socIg" placeholder="https://instagram.com/yourpage">
+                    </div>
+                    <div class="field">
+                        <label for="socWa">WhatsApp Link</label>
+                        <input type="url" id="socWa" placeholder="https://whatsapp.com/channel/...">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-pri" onclick="saveSocialLinksDB()">Save Social Links</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <canvas class="sec-ico" data-icon="plus" width="40" height="40"></canvas>
+                    <span>Create New Match / CS &amp; BR</span>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="mMode">Mode (CS / BR)</label>
+                        <select id="mMode">
+                            <option value="CS 1V1">CS 1V1</option>
+                            <option value="CS 2V2">CS 2V2</option>
+                            <option value="CS 3V3">CS 3V3</option>
+                            <option value="CS 4V4">CS 4V4</option>
+                            <option value="SOLO">BR SOLO</option>
+                            <option value="DUO">BR DUO</option>
+                            <option value="SQUAD">BR SQUAD</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mStatus">Status</label>
+                        <select id="mStatus">
+                            <option value="UPCOMING">UPCOMING</option>
+                            <option value="LIVE">LIVE</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="mTitle">Match Title</label>
+                    <input type="text" id="mTitle" placeholder="e.g. CS 1V1 Paid Rush #15">
+                </div>
+
+                <div class="field">
+                    <label for="mPoster">Poster / Banner Image (Auto by Mode if blank)</label>
+                    <input type="text" id="mPoster" placeholder="Auto: cs1v1.png, cs2v2.png, solo.png...">
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="mMap">Map</label>
+                        <input type="text" id="mMap" value="Iron Cage" placeholder="Iron Cage / Bermuda">
+                    </div>
+                    <div class="field">
+                        <label for="mTime">Schedule</label>
+                        <input type="text" id="mTime" value="Today • 08:00 PM" placeholder="Today • 08:00 PM">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="mEntry">Entry Fee (₹, 0 = Free)</label>
+                        <input type="number" id="mEntry" min="0" value="10">
+                    </div>
+                    <div class="field">
+                        <label for="mPrize">Prize Pool (₹)</label>
+                        <input type="number" id="mPrize" min="0" value="18">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="mSlots">Total Slots</label>
+                        <input type="number" id="mSlots" min="2" value="2">
+                    </div>
+                    <div class="field">
+                        <label for="mRoomId">Room ID (Optional)</label>
+                        <input type="text" id="mRoomId" placeholder="e.g. 9823110">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="mRoomPass">Room Password (Optional)</label>
+                    <input type="text" id="mRoomPass" placeholder="e.g. 4455">
+                </div>
+
+                <button type="button" class="btn-pri" onclick="addMatchDB()">+ Publish Match</button>
+            </div>
+
+            <div class="card-title" style="padding-left:4px;">
+                <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                <span>Active Matches List</span>
+            </div>
+            <div id="adminMatchList"></div>
+        </section>
+
+        <!-- WALLET UTR REQUESTS TAB -->
+        <section id="panel-deposits" class="panel">
+            <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
+                Yahan users ki deposit/UTR requests live aati hain. Bank/UPI statement se UTR verify karke Approve dabate hi user ke wallet mein balance add hoga.
+            </div>
+            <div id="depositReqList"></div>
+        </section>
+
+        <!-- WITHDRAWAL REQUESTS TAB -->
+        <section id="panel-withdrawals" class="panel">
+            <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
+                Yahan users ki withdrawal requests live dikhengi. Mark Paid ya Reject karne par database status update hoga.
+            </div>
+            <div id="withdrawalReqList"></div>
+        </section>
     </div>
+</div>
 
-    <!-- MATCHES & CREATE FORM TAB -->
-    <section id="panel-matches" class="panel active">
-        <!-- UPI QR Deposit Config Card -->
-        <div class="card">
-            <div class="card-title">
-                <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
-                <span>Deposit UPI QR Settings</span>
+<!-- Stealth Admin Gate Modal -->
+<div class="sheet-backdrop" id="adminGateBackdrop" onclick="if(event.target.id==='adminGateBackdrop')closeAdminGate()">
+    <div class="sheet">
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title">Access Check</div>
+                <div class="sheet-sub">Enter access code to continue</div>
             </div>
-
-            <div class="field">
-                <label for="upiIdInput">Merchant / Admin UPI ID</label>
-                <input type="text" id="upiIdInput" placeholder="e.g. purplearena@okaxis">
-            </div>
-            <div class="grid-2">
-                <div class="field">
-                    <label for="upiNameInput">Payee Name</label>
-                    <input type="text" id="upiNameInput" placeholder="Purple Arena">
-                </div>
-                <div class="field">
-                    <label for="upiNoteInput">Payment Note</label>
-                    <input type="text" id="upiNoteInput" placeholder="Wallet Deposit">
-                </div>
-            </div>
-
-            <button type="button" class="btn-pri" onclick="saveUpiConfigDB()">Save UPI QR Config</button>
+            <button type="button" class="sheet-close-btn" onclick="closeAdminGate()">×</button>
         </div>
-
-        <!-- Social Links Card (Live Synced With Home Tournament Information) -->
-        <div class="card">
-            <div class="card-title">
-                <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
-                <span>Tournament Info Links (YT / Insta / WA)</span>
-            </div>
-
-            <div class="field">
-                <label for="socYt">YouTube Link</label>
-                <input type="url" id="socYt" placeholder="https://youtube.com/@yourchannel">
-            </div>
-            <div class="grid-2">
-                <div class="field">
-                    <label for="socIg">Instagram Link</label>
-                    <input type="url" id="socIg" placeholder="https://instagram.com/yourpage">
-                </div>
-                <div class="field">
-                    <label for="socWa">WhatsApp Link</label>
-                    <input type="url" id="socWa" placeholder="https://whatsapp.com/channel/...">
-                </div>
-            </div>
-
-            <button type="button" class="btn-pri" onclick="saveSocialLinksDB()">Save Social Links</button>
+        <div class="field">
+            <label for="adminPinInput">Code</label>
+            <input type="password" id="adminPinInput" inputmode="numeric" autocomplete="off" placeholder="••••">
         </div>
-
-        <div class="card">
-            <div class="card-title">
-                <canvas class="sec-ico" data-icon="plus" width="40" height="40"></canvas>
-                <span>Create New Match / CS &amp; BR</span>
-            </div>
-
-            <div class="grid-2">
-                <div class="field">
-                    <label for="mMode">Mode (CS / BR)</label>
-                    <select id="mMode">
-                        <option value="CS 1V1">CS 1V1</option>
-                        <option value="CS 2V2">CS 2V2</option>
-                        <option value="CS 3V3">CS 3V3</option>
-                        <option value="CS 4V4">CS 4V4</option>
-                        <option value="SOLO">BR SOLO</option>
-                        <option value="DUO">BR DUO</option>
-                        <option value="SQUAD">BR SQUAD</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="mStatus">Status</label>
-                    <select id="mStatus">
-                        <option value="UPCOMING">UPCOMING</option>
-                        <option value="LIVE">LIVE</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="mTitle">Match Title</label>
-                <input type="text" id="mTitle" placeholder="e.g. CS 1V1 Paid Rush #15">
-            </div>
-
-            <div class="field">
-                <label for="mPoster">Poster / Banner Image (Auto by Mode if blank)</label>
-                <input type="text" id="mPoster" placeholder="Auto: cs1v1.png, cs2v2.png, solo.png...">
-            </div>
-
-            <div class="grid-2">
-                <div class="field">
-                    <label for="mMap">Map</label>
-                    <input type="text" id="mMap" value="Iron Cage" placeholder="Iron Cage / Bermuda">
-                </div>
-                <div class="field">
-                    <label for="mTime">Schedule</label>
-                    <input type="text" id="mTime" value="Today • 08:00 PM" placeholder="Today • 08:00 PM">
-                </div>
-            </div>
-
-            <div class="grid-2">
-                <div class="field">
-                    <label for="mEntry">Entry Fee (₹, 0 = Free)</label>
-                    <input type="number" id="mEntry" min="0" value="10">
-                </div>
-                <div class="field">
-                    <label for="mPrize">Prize Pool (₹)</label>
-                    <input type="number" id="mPrize" min="0" value="18">
-                </div>
-            </div>
-
-            <div class="grid-2">
-                <div class="field">
-                    <label for="mSlots">Total Slots</label>
-                    <input type="number" id="mSlots" min="2" value="2">
-                </div>
-                <div class="field">
-                    <label for="mRoomId">Room ID (Optional)</label>
-                    <input type="text" id="mRoomId" placeholder="e.g. 9823110">
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="mRoomPass">Room Password (Optional)</label>
-                <input type="text" id="mRoomPass" placeholder="e.g. 4455">
-            </div>
-
-            <button type="button" class="btn-pri" onclick="addMatchDB()">+ Publish Match</button>
+        <div class="grid-2">
+            <button type="button" class="btn-sec" onclick="closeAdminGate()">Cancel</button>
+            <button type="button" class="btn-pri" onclick="verifyAdminGate()">Unlock</button>
         </div>
-
-        <div class="card-title" style="padding-left:4px;">
-            <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
-            <span>Active Matches List</span>
-        </div>
-        <div id="adminMatchList"></div>
-    </section>
-
-    <!-- WALLET UTR REQUESTS TAB -->
-    <section id="panel-deposits" class="panel">
-        <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
-            Yahan users ki deposit/UTR requests live aati hain. Bank/UPI statement se UTR verify karke Approve dabate hi user ke wallet mein balance add hoga.
-        </div>
-        <div id="depositReqList"></div>
-    </section>
-
-    <!-- WITHDRAWAL REQUESTS TAB -->
-    <section id="panel-withdrawals" class="panel">
-        <div class="card" style="font-size:12px; color:var(--muted); line-height:1.5;">
-            Yahan users ki withdrawal requests live dikhengi. Mark Paid ya Reject karne par database status update hoga.
-        </div>
-        <div id="withdrawalReqList"></div>
-    </section>
+    </div>
 </div>
 
 <div class="toast" id="toastBox"></div>
@@ -682,6 +783,7 @@ function getPosterForMode(mode, customPoster = "") {
 function drawAdminLogo(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
@@ -705,6 +807,7 @@ function drawAdminLogo(canvas) {
 function drawSecIcon(canvas, type) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
+    if (!ctx) return;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
@@ -736,11 +839,13 @@ const adminState = {
     matches: [],
     bookingsByMatch: {},
     deposits: [],
-    withdrawals: []
+    withdrawals: [],
+    listenersStarted: false
 };
 
 function showToast(msg) {
     const t = document.getElementById("toastBox");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(window._admTimer);
@@ -760,13 +865,17 @@ function switchAdminTab(tab, btn) {
     document.querySelectorAll(".sec-tab").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-    document.getElementById("panel-" + tab).classList.add("active");
+    const panel = document.getElementById("panel-" + tab);
+    if (panel) panel.classList.add("active");
 }
 
 function syncStats() {
-    document.getElementById("statMatches").textContent = adminState.matches.length;
-    document.getElementById("statPending").textContent = adminState.deposits.filter(d => d.status === "PENDING").length;
-    document.getElementById("statWithdraw").textContent = adminState.withdrawals.filter(w => w.status === "PENDING").length;
+    const mEl = document.getElementById("statMatches");
+    const pEl = document.getElementById("statPending");
+    const wEl = document.getElementById("statWithdraw");
+    if (mEl) mEl.textContent = adminState.matches.length;
+    if (pEl) pEl.textContent = adminState.deposits.filter(d => d.status === "PENDING").length;
+    if (wEl) wEl.textContent = adminState.withdrawals.filter(w => w.status === "PENDING").length;
 }
 
 async function saveUpiConfigDB() {
@@ -876,6 +985,7 @@ function getFilledCount(match) {
 
 function renderAdminMatches() {
     const box = document.getElementById("adminMatchList");
+    if (!box) return;
     if (!adminState.matches.length) {
         box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No matches in database yet. Use the form above to create one.</div>`;
         return;
@@ -931,6 +1041,7 @@ async function handleDepositAction(id, action) {
 
 function renderDeposits() {
     const box = document.getElementById("depositReqList");
+    if (!box) return;
     if (!adminState.deposits.length) {
         box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No deposit UTR requests yet.</div>`;
         return;
@@ -989,6 +1100,7 @@ async function handleWithdrawalAction(id, action) {
 
 function renderWithdrawals() {
     const box = document.getElementById("withdrawalReqList");
+    if (!box) return;
     if (!adminState.withdrawals.length) {
         box.innerHTML = `<div class="card" style="color:var(--muted); font-size:13px;">No withdrawal requests yet.</div>`;
         return;
@@ -1025,13 +1137,16 @@ function renderWithdrawals() {
 }
 
 function attachDBListeners() {
+    if (adminState.listenersStarted) return;
+    adminState.listenersStarted = true;
+
     db.ref("settings/upiConfig").on("value", snap => {
         const data = snap.val();
         if (!data) return;
         document.getElementById("upiIdInput").value = data.upiId || "";
         document.getElementById("upiNameInput").value = data.payeeName || "Purple Arena";
         document.getElementById("upiNoteInput").value = data.note || "Wallet Deposit";
-    });
+    }, () => {});
 
     db.ref("settings/socialLinks").on("value", snap => {
         const data = snap.val();
@@ -1039,42 +1154,137 @@ function attachDBListeners() {
         document.getElementById("socYt").value = data.youtube || "";
         document.getElementById("socIg").value = data.instagram || "";
         document.getElementById("socWa").value = data.whatsapp || "";
-    });
+    }, () => {});
 
     db.ref("bookings").on("value", snap => {
         adminState.bookingsByMatch = snap.val() || {};
         renderAdminMatches();
-    });
+    }, () => {});
 
     db.ref("matches").on("value", snap => {
         const val = snap.val() || {};
         adminState.matches = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
         renderAdminMatches();
         syncStats();
-    });
+    }, () => {});
 
     db.ref("depositRequests").on("value", snap => {
         const val = snap.val() || {};
         adminState.deposits = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
         renderDeposits();
         syncStats();
-    });
+    }, () => {});
 
     db.ref("withdrawalRequests").on("value", snap => {
         const val = snap.val() || {};
         adminState.withdrawals = Object.keys(val).map(k => ({ id: k, ...val[k] })).reverse();
         renderWithdrawals();
         syncStats();
-    });
+    }, () => {});
 }
+
+(function initAdminStealthGate() {
+    const STORAGE_KEY = "ra_stealth_ok_admin";
+    const FALLBACK_SHA256 = "";
+
+    function readFlag() {
+        try {
+            if (sessionStorage.getItem(STORAGE_KEY) === "1") return true;
+        } catch (_) {}
+        return window.name === STORAGE_KEY;
+    }
+
+    function writeFlag() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, "1");
+        } catch (_) {}
+        try {
+            window.name = STORAGE_KEY;
+        } catch (_) {}
+    }
+
+    async function sha256Hex(str) {
+        if (!window.crypto || !crypto.subtle) return "";
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function setUnlocked(unlocked) {
+        const main = document.getElementById("adminMainContent");
+        const notice = document.getElementById("adminLockedNotice");
+        if (main) main.style.display = unlocked ? "" : "none";
+        if (notice) notice.style.display = unlocked ? "none" : "";
+        if (unlocked) {
+            renderAdminMatches();
+            renderDeposits();
+            renderWithdrawals();
+            syncStats();
+            attachDBListeners();
+        }
+    }
+
+    window.openAdminGate = function () {
+        const inp = document.getElementById("adminPinInput");
+        if (inp) inp.value = "";
+        const backdrop = document.getElementById("adminGateBackdrop");
+        if (backdrop) backdrop.classList.add("open");
+        setTimeout(() => inp && inp.focus(), 80);
+    };
+
+    window.closeAdminGate = function () {
+        const backdrop = document.getElementById("adminGateBackdrop");
+        if (backdrop) backdrop.classList.remove("open");
+    };
+
+    window.verifyAdminGate = async function () {
+        const inp = document.getElementById("adminPinInput");
+        const raw = (inp && inp.value || "").trim();
+        if (!raw) return showToast("Enter code");
+
+        let expected = FALLBACK_SHA256;
+        try {
+            const snap = await db.ref("settings/adminGateHash").get();
+            if (snap.exists() && snap.val()) expected = String(snap.val()).trim().toLowerCase();
+        } catch (_) {}
+
+        if (!expected) {
+            writeFlag();
+            window.closeAdminGate();
+            setUnlocked(true);
+            showToast("Unlocked");
+            return;
+        }
+
+        const digest = await sha256Hex(raw);
+        if (digest && digest === expected) {
+            writeFlag();
+            window.closeAdminGate();
+            setUnlocked(true);
+            showToast("Unlocked");
+        } else {
+            showToast("Invalid code");
+        }
+    };
+
+    let taps = 0, tapTimer = null;
+    const trigger = document.querySelector(".brand-left");
+    if (trigger) {
+        trigger.addEventListener("click", () => {
+            taps += 1;
+            clearTimeout(tapTimer);
+            tapTimer = setTimeout(() => { taps = 0; }, 1200);
+            if (taps >= 5) {
+                taps = 0;
+                window.openAdminGate();
+            }
+        });
+    }
+
+    setUnlocked(readFlag());
+})();
 
 drawAdminLogo(document.getElementById("adminLogo"));
 document.querySelectorAll(".sec-ico").forEach(c => drawSecIcon(c, c.dataset.icon));
-renderAdminMatches();
-renderDeposits();
-renderWithdrawals();
-syncStats();
-attachDBListeners();
 </script>
 </body>
 </html>
