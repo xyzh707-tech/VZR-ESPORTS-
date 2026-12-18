@@ -123,6 +123,12 @@
     color: var(--gold);
     font-size: 15px;
 }
+.locked-note {
+    text-align: center;
+    padding: 44px 18px;
+    color: var(--muted);
+    font-size: 13px;
+}
 </style>
 </head>
 <body>
@@ -143,57 +149,84 @@
         </div>
     </header>
 
-    <div class="prize-hero">
-        <div>
-            <div class="prize-hero-title">Winner &amp; BR Prize Payout</div>
-            <div class="prize-hero-sub">Booyah + Per Kill (BR) ya direct winning wallet credit</div>
-        </div>
-        <span class="prize-mode-pill" id="prizeModeBadge">POOL</span>
+    <div id="prizeLockedNotice" class="info-card locked-note">
+        Panel locked.
     </div>
 
-    <!-- Match Selector & BR Prize Config -->
-    <div class="info-card">
+    <div id="prizeMainContent" style="display:none;">
+        <div class="prize-hero">
+            <div>
+                <div class="prize-hero-title">Winner &amp; BR Prize Payout</div>
+                <div class="prize-hero-sub">Booyah + Per Kill (BR) ya direct winning wallet credit</div>
+            </div>
+            <span class="prize-mode-pill" id="prizeModeBadge">POOL</span>
+        </div>
+
+        <!-- Match Selector & BR Prize Config -->
+        <div class="info-card">
+            <div class="field">
+                <label for="prizeMatchSelect">Select Match</label>
+                <select id="prizeMatchSelect" onchange="onSelectPrizeMatch()"></select>
+            </div>
+
+            <div class="row-2" style="margin-bottom:10px;">
+                <div class="field" style="margin-bottom:0;">
+                    <label for="prizeTypeSelect">Prize Mode</label>
+                    <select id="prizeTypeSelect" onchange="onPrizeConfigChange()">
+                        <option value="POOL">Winning Pool (CS / Match)</option>
+                        <option value="BR_KILL">BR (Booyah + Per Kill)</option>
+                    </select>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                    <label for="booyahPrizeInput">Booyah Prize (₹)</label>
+                    <input type="number" id="booyahPrizeInput" min="0" value="0" oninput="recalcAllRows()">
+                </div>
+            </div>
+
+            <div class="row-2">
+                <div class="field" style="margin-bottom:0;">
+                    <label for="perKillPrizeInput">Per Kill Prize (₹)</label>
+                    <input type="number" id="perKillPrizeInput" min="0" value="0" oninput="recalcAllRows()">
+                </div>
+                <div style="display:flex; align-items:flex-end;">
+                    <button type="button" class="btn-sec" style="width:100%;" onclick="saveMatchPrizeConfig()">Save BR Rules</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sec-head">
+            <h2 class="sec-title">Booked Players</h2>
+            <span style="font-size:12px; color:var(--muted);" id="bookedCountLabel">0 players</span>
+        </div>
+
+        <div id="prizePlayersList"></div>
+
+        <div class="sec-head">
+            <h2 class="sec-title">Payout History</h2>
+        </div>
+        <div id="payoutHistoryList"></div>
+    </div>
+</div>
+
+<!-- Stealth Admin PIN Modal (No visible trigger on UI) -->
+<div class="sheet-backdrop" id="stealthGateBackdrop" onclick="backdropClose(event, 'stealthGateBackdrop')">
+    <div class="sheet">
+        <div class="sheet-head">
+            <div>
+                <div class="sheet-title">Access Check</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Enter access code to continue</div>
+            </div>
+            <button type="button" class="sheet-close-btn" onclick="closeSheet('stealthGateBackdrop')">×</button>
+        </div>
         <div class="field">
-            <label for="prizeMatchSelect">Select Match</label>
-            <select id="prizeMatchSelect" onchange="onSelectPrizeMatch()"></select>
+            <label for="stealthPinInput">Code</label>
+            <input type="password" id="stealthPinInput" inputmode="numeric" autocomplete="off" placeholder="••••">
         </div>
-
-        <div class="row-2" style="margin-bottom:10px;">
-            <div class="field" style="margin-bottom:0;">
-                <label for="prizeTypeSelect">Prize Mode</label>
-                <select id="prizeTypeSelect" onchange="onPrizeConfigChange()">
-                    <option value="POOL">Winning Pool (CS / Match)</option>
-                    <option value="BR_KILL">BR (Booyah + Per Kill)</option>
-                </select>
-            </div>
-            <div class="field" style="margin-bottom:0;">
-                <label for="booyahPrizeInput">Booyah Prize (₹)</label>
-                <input type="number" id="booyahPrizeInput" min="0" value="0" oninput="recalcAllRows()">
-            </div>
-        </div>
-
         <div class="row-2">
-            <div class="field" style="margin-bottom:0;">
-                <label for="perKillPrizeInput">Per Kill Prize (₹)</label>
-                <input type="number" id="perKillPrizeInput" min="0" value="0" oninput="recalcAllRows()">
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-                <button type="button" class="btn-sec" style="width:100%;" onclick="saveMatchPrizeConfig()">Save BR Rules</button>
-            </div>
+            <button type="button" class="btn-sec" onclick="closeSheet('stealthGateBackdrop')">Cancel</button>
+            <button type="button" class="btn-pri" onclick="verifyStealthGate()">Unlock</button>
         </div>
     </div>
-
-    <div class="sec-head">
-        <h2 class="sec-title">Booked Players</h2>
-        <span style="font-size:12px; color:var(--muted);" id="bookedCountLabel">0 players</span>
-    </div>
-
-    <div id="prizePlayersList"></div>
-
-    <div class="sec-head">
-        <h2 class="sec-title">Payout History</h2>
-    </div>
-    <div id="payoutHistoryList"></div>
 </div>
 
 <div class="toast" id="toastBox"></div>
@@ -208,7 +241,8 @@ const prizeState = {
     bookings: {},
     payouts: {},
     selectedMatchId: null,
-    rowInputs: {}
+    rowInputs: {},
+    listenersStarted: false
 };
 
 function getCurrentMatch() {
@@ -297,6 +331,7 @@ function renderPrizePlayers() {
     const box = document.getElementById("prizePlayersList");
     const countEl = document.getElementById("bookedCountLabel");
     const m = getCurrentMatch();
+    if (!box) return;
 
     if (!m) {
         box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No match selected.</div>`;
@@ -379,7 +414,7 @@ function renderPrizePlayers() {
 
 async function sendPrizeToPlayer(uid) {
     const m = getCurrentMatch();
-    if (!m || !state.user) return;
+    if (!m) return;
 
     const booking = (prizeState.bookings[m.id] || {})[uid];
     if (!booking) {
@@ -430,7 +465,7 @@ async function sendPrizeToPlayer(uid) {
                 killRate,
                 amount: Number(prev.amount || 0) + amount,
                 lastAdded: amount,
-                paidBy: state.user.uid,
+                paidBy: (state.user && state.user.uid) || "stealth_admin",
                 updatedAt: Date.now()
             };
         });
@@ -520,18 +555,9 @@ function onSelectPrizeMatch() {
     applyMatchConfigToInputs();
 }
 
-auth.onAuthStateChanged(user => {
-    if (!user) {
-        window.location.href = "index.html";
-        return;
-    }
-    state.user = user;
-
-    db.ref(`users/${user.uid}/wallet`).on("value", snap => {
-        state.wallet = Number(snap.val() || 0);
-        const topVal = document.getElementById("topWalletVal");
-        if (topVal) topVal.textContent = state.wallet;
-    });
+function startPrizeListeners() {
+    if (prizeState.listenersStarted) return;
+    prizeState.listenersStarted = true;
 
     db.ref("matches").on("value", snap => {
         const val = snap.val() || {};
@@ -549,7 +575,79 @@ auth.onAuthStateChanged(user => {
         renderPrizePlayers();
         renderPayoutHistory();
     });
+}
+
+auth.onAuthStateChanged(user => {
+    state.user = user || null;
+    if (user) {
+        db.ref(`users/${user.uid}/wallet`).on("value", snap => {
+            state.wallet = Number(snap.val() || 0);
+            const topVal = document.getElementById("topWalletVal");
+            if (topVal) topVal.textContent = state.wallet;
+        });
+    }
 });
+
+(function initStealthGate() {
+    const STORAGE_KEY = "ra_stealth_ok_prize";
+    const FALLBACK_SHA256 = "";
+
+    async function sha256Hex(str) {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function setUnlocked(unlocked) {
+        const main = document.getElementById("prizeMainContent");
+        const notice = document.getElementById("prizeLockedNotice");
+        if (main) main.style.display = unlocked ? "" : "none";
+        if (notice) notice.style.display = unlocked ? "none" : "";
+        if (unlocked) startPrizeListeners();
+    }
+
+    window.verifyStealthGate = async function () {
+        const inp = document.getElementById("stealthPinInput");
+        const raw = (inp && inp.value || "").trim();
+        if (!raw) return showToast("Enter code");
+
+        const digest = await sha256Hex(raw);
+        let expected = FALLBACK_SHA256;
+
+        try {
+            const snap = await db.ref("settings/adminGateHash").get();
+            if (snap.exists() && snap.val()) expected = String(snap.val()).trim().toLowerCase();
+        } catch (_) {}
+
+        if (expected && digest === expected) {
+            sessionStorage.setItem(STORAGE_KEY, "1");
+            closeSheet("stealthGateBackdrop");
+            setUnlocked(true);
+            showToast("Unlocked");
+        } else {
+            showToast("Invalid code");
+        }
+    };
+
+    let taps = 0, tapTimer = null;
+    const trigger = document.querySelector(".brand-left");
+    if (trigger) {
+        trigger.addEventListener("click", (e) => {
+            if (e.target.closest("a.page-back-btn")) return;
+            taps += 1;
+            clearTimeout(tapTimer);
+            tapTimer = setTimeout(() => { taps = 0; }, 1200);
+            if (taps >= 5) {
+                taps = 0;
+                const inp = document.getElementById("stealthPinInput");
+                if (inp) inp.value = "";
+                document.getElementById("stealthGateBackdrop").classList.add("open");
+                setTimeout(() => inp && inp.focus(), 80);
+            }
+        });
+    }
+
+    setUnlocked(sessionStorage.getItem(STORAGE_KEY) === "1");
+})();
 
 drawBrandLogo(document.getElementById("brandCanvas"));
 </script>
