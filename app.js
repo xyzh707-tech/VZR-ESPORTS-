@@ -199,10 +199,10 @@ async function saveWithdrawPin() {
     const confirmPin = (document.getElementById("wdConfirmPin")?.value || "").trim();
 
     if (!/^\d{4,6}$/.test(pin)) {
-        return showToast("PIN 4 se 6 digits ka hona chahiye");
+        return showToast("PIN must be 4 to 6 digits");
     }
     if (pin !== confirmPin) {
-        return showToast("Dono PIN match nahi kar rahe");
+        return showToast("PINs do not match");
     }
 
     const btn = document.getElementById("saveWithdrawPinBtn");
@@ -214,9 +214,9 @@ async function saveWithdrawPin() {
         state.withdrawPinHash = digest;
         updatePinStatusUI(true);
         closeSheet("withdrawPinSheet");
-        showToast("Withdrawal PIN set ho gaya");
+        showToast("Withdrawal PIN set successfully");
     } catch (err) {
-        showToast("PIN save failed: " + (err.message || err));
+        showToast("Failed to save PIN: " + (err.message || err));
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -230,7 +230,7 @@ async function openWithdrawSheet() {
     updatePinStatusUI(Boolean(hash));
 
     if (!hash) {
-        showToast("Pehle withdrawal PIN set karo");
+        showToast("Please set a withdrawal PIN first");
         openWithdrawPinSheet();
         return;
     }
@@ -258,28 +258,28 @@ async function submitWithdrawRequest() {
     const pin = (document.getElementById("wdPinInput")?.value || "").trim();
 
     if (!upi || !upi.includes("@")) {
-        return showToast("Valid UPI ID enter karo");
+        return showToast("Please enter a valid UPI ID");
     }
     if (upi !== confirmUpi) {
-        return showToast("UPI ID aur Confirm UPI ID match nahi kar rahe");
+        return showToast("UPI ID and Confirm UPI ID do not match");
     }
     if (!Number.isFinite(amount) || amount < WITHDRAW_MIN || amount > WITHDRAW_MAX) {
-        return showToast(`Amount ₹${WITHDRAW_MIN} se ₹${WITHDRAW_MAX} ke beech hona chahiye`);
+        return showToast(`Amount must be between ₹${WITHDRAW_MIN} and ₹${WITHDRAW_MAX}`);
     }
     if (!/^\d{4,6}$/.test(pin)) {
-        return showToast("Valid withdrawal PIN enter karo");
+        return showToast("Please enter a valid withdrawal PIN");
     }
 
     const storedHash = await getUserWithdrawPinHash(user.uid);
     if (!storedHash) {
         closeSheet("withdrawSheet");
         openWithdrawPinSheet();
-        return showToast("Pehle withdrawal PIN set karo");
+        return showToast("Please set a withdrawal PIN first");
     }
 
     const enteredHash = await hashPin(pin);
     if (enteredHash !== storedHash) {
-        return showToast("Galat withdrawal PIN");
+        return showToast("Incorrect withdrawal PIN");
     }
 
     const btn = document.getElementById("submitWithdrawBtn");
@@ -889,7 +889,7 @@ function openJoinSheet(matchId) {
     const bookedSeats = getBookedSeatsSet(m.id);
     const totalCount = Number(m.total || 2);
     if (Math.max(Number(m.filled || 0), bookedSeats.size) >= totalCount) {
-        showToast("Is match ke saare slots full hain");
+        showToast("All slots for this match are full");
         return;
     }
 
@@ -938,7 +938,7 @@ async function confirmJoinMatch() {
 
     const takenSeats = getBookedSeatsSet(m.id);
     if (takenSeats.has(seat)) {
-        showToast(`Seat #${seat} already booked, doosri seat chuno`);
+        showToast(`Seat #${seat} is already booked. Please choose another seat`);
         renderSeatBoxes(m);
         return;
     }
@@ -959,7 +959,7 @@ async function confirmJoinMatch() {
             });
 
             if (!txResult.committed) {
-                showToast(`Wallet balance kam hai (Entry ₹${entryFee})`);
+                showToast(`Insufficient wallet balance (Entry ₹${entryFee})`);
                 return;
             }
             walletDeducted = true;
@@ -1024,7 +1024,7 @@ function renderJoined() {
         .sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0));
 
     if (!myJoinedEntries.length) {
-        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">Aapne abhi kisi match ki seat book nahi ki hai. Seat book karne ke baad Room ID &amp; Password yahan dikhega.</div>`;
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">You have not booked any match slots yet. Room ID &amp; Password will appear here after joining.</div>`;
         return;
     }
 
@@ -1136,15 +1136,15 @@ async function submitDepositRequest() {
     const qrVisible = document.getElementById("depStepQr")?.classList.contains("active");
 
     if (!amt || amt < 10) {
-        showToast("Minimum ₹10 amount daalo");
+        showToast("Minimum deposit amount is ₹10");
         return;
     }
     if (!qrVisible) {
-        showToast("Pehle Confirm dabakar QR generate karo");
+        showToast("Please tap Confirm to generate the QR code first");
         return;
     }
     if (!utr || utr.length < 6) {
-        showToast("Valid UPI UTR / Reference number daalo");
+        showToast("Please enter a valid UPI UTR / reference number");
         return;
     }
 
