@@ -88,20 +88,19 @@ function openTournamentInfoSheet() {
 
 function openDepositSheet() {
     if (typeof _qrTimer !== "undefined") clearTimeout(_qrTimer);
+    if (typeof _depCountdown !== "undefined") clearInterval(_depCountdown);
+
     const amtInput = document.getElementById("depAmount");
     const utrInput = document.getElementById("depUtr");
-    const loader = document.getElementById("qrLoader");
-    const wrap = document.getElementById("qrBoxWrap");
-    const btn = document.getElementById("generateQrBtn");
+    const timerText = document.getElementById("depTimerText");
     const upiText = document.getElementById("qrUpiText");
 
     if (amtInput) amtInput.value = "";
     if (utrInput) utrInput.value = "";
-    if (loader) loader.classList.remove("show");
-    if (wrap) wrap.classList.remove("show");
-    if (btn) btn.disabled = false;
+    if (timerText) timerText.textContent = "05:00";
     if (upiText) upiText.textContent = (state.upiConfig && state.upiConfig.upiId) || "fbnanbspt@ptyes";
 
+    if (typeof setDepStep === "function") setDepStep("amount");
     document.getElementById("depositSheet").classList.add("open");
 }
 
@@ -517,8 +516,9 @@ function openJoinSheet(matchId) {
 }
 
 function closeSheet(id) {
-    if (id === "depositSheet" && typeof _qrTimer !== "undefined") {
-        clearTimeout(_qrTimer);
+    if (id === "depositSheet") {
+        if (typeof _qrTimer !== "undefined") clearTimeout(_qrTimer);
+        if (typeof _depCountdown !== "undefined") clearInterval(_depCountdown);
     }
     document.getElementById(id).classList.remove("open");
 }
@@ -618,14 +618,14 @@ async function submitDepositRequest() {
     if (!state.user) return;
     const amt = Number(document.getElementById("depAmount").value);
     const utr = document.getElementById("depUtr").value.trim();
-    const qrVisible = document.getElementById("qrBoxWrap")?.classList.contains("show");
+    const qrVisible = document.getElementById("depStepQr")?.classList.contains("active");
 
     if (!amt || amt < 10) {
         showToast("Minimum ₹10 amount daalo");
         return;
     }
     if (!qrVisible) {
-        showToast("Pehle Confirm & Generate QR dabakar payment karo");
+        showToast("Pehle Confirm dabakar QR generate karo");
         return;
     }
     if (!utr || utr.length < 6) {
