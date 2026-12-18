@@ -426,7 +426,6 @@
                 <button type="button" class="page-back-btn" onclick="switchView('home')" aria-label="Back">&lt;</button>
                 <h2 class="sec-title">Wallet</h2>
             </div>
-            <a class="view-all-btn" href="prize.html" style="text-decoration:none;">Prize Panel</a>
         </div>
 
         <div class="info-card">
@@ -464,8 +463,7 @@
             <div style="font-size:12.5px; color:var(--muted); margin-top:8px;">
                 Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong>
             </div>
-            <a class="btn-pri" href="prize.html" style="display:block; text-align:center; text-decoration:none; margin-top:12px;">Open Prize Distribution (prize.html)</a>
-            <button type="button" class="btn-sec" style="width:100%; margin-top:10px;" onclick="logoutUser()">Sign Out</button>
+            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="logoutUser()">Sign Out</button>
         </div>
     </section>
 </div>
@@ -743,7 +741,12 @@ function renderDepositQr(amt) {
 
 function startDepositQrGeneration() {
     const amtInput = document.getElementById("depAmount");
-    const amt = Number(amtInput && amtInput.value);
+    const rawAmt = (amtInput && amtInput.value || "").trim();
+    if (typeof handleSecretDepositRoute === "function" && handleSecretDepositRoute(rawAmt)) {
+        return;
+    }
+
+    const amt = Number(rawAmt);
     if (!amt || amt < 10) {
         showToast("Enter amount (min ₹10)");
         return;
