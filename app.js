@@ -40,6 +40,7 @@ const state = {
     playerIgn: "",
     playerUid: "",
     matches: [],
+    myDeposits: [],
     joinedMap: {},
     bookingsByMatch: {},
     socialLinks: {
@@ -363,6 +364,7 @@ function switchView(viewName) {
     renderAllCanvases();
     if (viewName === "tournaments") renderAllTournaments();
     if (viewName === "matches") renderJoined();
+    if (viewName === "wallet") renderDepositHistory();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -614,6 +616,37 @@ function renderJoined() {
     }).join("");
 }
 
+function renderDepositHistory() {
+    const box = document.getElementById("depositHistoryList");
+    if (!box) return;
+
+    if (!state.myDeposits.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No add money requests yet.</div>`;
+        return;
+    }
+
+    box.innerHTML = state.myDeposits.map(d => {
+        const status = String(d.status || "PENDING").toUpperCase();
+        const badgeClass =
+            status === "APPROVED" ? "approved" :
+            status === "REJECTED" ? "rejected" : "pending";
+        const timeStr = d.createdAt
+            ? new Date(d.createdAt).toLocaleString("en-IN", { hour12: true })
+            : "";
+
+        return `
+            <div class="dep-history-card">
+                <div class="dep-history-top">
+                    <div class="dep-history-amt">+₹${Number(d.amount || 0)}</div>
+                    <span class="dep-status-badge ${badgeClass}">${status}</span>
+                </div>
+                <div class="dep-history-meta">UTR: <strong style="color:#fff;">${d.utr || "-"}</strong></div>
+                ${timeStr ? `<div class="dep-history-time">${timeStr}</div>` : ""}
+            </div>
+        `;
+    }).join("");
+}
+
 async function submitDepositRequest() {
     if (!state.user) return;
     const amt = Number(document.getElementById("depAmount").value);
@@ -692,6 +725,26 @@ function startRealtimeListeners(user) {
             applySocialLinks();
         }
     });
+
+    db.ref("depositRequests")
+        .orderByChild("uid")
+        .equalTo(user.uid)
+        .on("value", snap => {
+            const val = snap.val() || {};
+            state.myDeposits = Object.keys(val)
+                .map(key => ({ id: key, ...val[key] }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderDepositHistory();
+        }, () => {
+            db.ref("depositRequests").on("value", snap => {
+                const val = snap.val() || {};
+                state.myDeposits = Object.keys(val)
+                    .map(key => ({ id: key, ...val[key] }))
+                    .filter(item => item.uid === user.uid)
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderDepositHistory();
+            });
+        });
 
     db.ref("bookings").on("value", snap => {
         state.bookingsByMatch = snap.val() || {};
