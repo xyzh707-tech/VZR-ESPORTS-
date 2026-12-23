@@ -73,6 +73,28 @@ const state = {
     }
 };
 
+function cacheWalletBalance(uid, balance) {
+    if (!uid) return;
+    try {
+        localStorage.setItem(`ra_cache_${uid}`, JSON.stringify({
+            wallet: Number(balance || 0),
+            ts: Date.now()
+        }));
+    } catch (_) {}
+}
+
+function loadCachedWalletBalance(uid) {
+    if (!uid) return null;
+    try {
+        const raw = localStorage.getItem(`ra_cache_${uid}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return typeof parsed.wallet === "number" ? parsed.wallet : null;
+    } catch (_) {
+        return null;
+    }
+}
+
 function showToast(msg) {
     const t = document.getElementById("toastBox");
     if (!t) return;
@@ -597,6 +619,9 @@ function syncWalletUI() {
     const bigVal = document.getElementById("walletBigVal");
     if (topVal) topVal.textContent = state.wallet;
     if (bigVal) bigVal.textContent = state.wallet;
+    if (state.user && state.user.uid) {
+        cacheWalletBalance(state.user.uid, state.wallet);
+    }
 }
 
 function switchView(viewName) {
@@ -1196,14 +1221,25 @@ async function submitDepositRequest() {
 }
 
 function logoutUser() {
+    const uid = (state.user && state.user.uid) || (auth.currentUser && auth.currentUser.uid);
     _listenersStartedForUid = null;
-    auth.signOut().then(() => {
-        window.location.href = "index.html";
+    return auth.signOut().then(() => {
+        if (uid) {
+            try { localStorage.removeItem(`ra_cache_${uid}`); } catch (_) {}
+        }
+        try { sessionStorage.clear(); } catch (_) {}
+        window.location.replace("index.html?switchAccount=1");
     });
 }
 
 function startRealtimeListeners(user) {
     state.user = user;
+    const cachedBal = loadCachedWalletBalance(user.uid);
+    if (cachedBal !== null) {
+        state.wallet = cachedBal;
+        syncWalletUI();
+    }
+
     if (_listenersStartedForUid === user.uid) return;
     _listenersStartedForUid = user.uid;
 
