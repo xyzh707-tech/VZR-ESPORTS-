@@ -137,34 +137,100 @@
     max-width: 440px;
     width: 100%;
     margin: 0 auto;
-    padding: 28px 18px 40px;
+    padding: 20px 18px 44px;
     display: flex;
     flex-direction: column;
 }
 .dep-step {
     display: none;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
 }
 .dep-step.active {
     display: flex;
 }
 .dep-hint {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--muted);
     line-height: 1.5;
+}
+.gateway-channel-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(21, 12, 42, 0.94);
+    border: 1px solid rgba(216, 180, 254, 0.34);
+}
+.gateway-channel-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.gateway-badge {
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #7e22ce, #c026d3);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+}
+.gateway-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+}
+.gateway-sub {
+    font-size: 11px;
+    color: var(--muted);
+}
+.gateway-active-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #34d399;
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+.amt-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+.amt-chip-btn {
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid rgba(216, 180, 254, 0.24);
+    background: rgba(24, 14, 46, 0.9);
+    color: #f3e8ff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.amt-chip-btn:active {
+    transform: scale(0.95);
+}
+.amt-chip-btn.active {
+    color: #fff;
+    border-color: #34d399;
+    background: linear-gradient(135deg, rgba(21, 128, 61, 0.42), rgba(126, 34, 206, 0.45));
 }
 .dep-line-input-wrap {
     display: flex;
     align-items: baseline;
     gap: 10px;
     border-bottom: 2px solid rgba(216, 180, 254, 0.55);
-    padding: 10px 4px;
+    padding: 8px 4px;
 }
 .dep-line-prefix {
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 800;
-    color: var(--neon);
+    color: #fbbf24;
 }
 .dep-line-input {
     width: 100%;
@@ -172,13 +238,22 @@
     outline: none;
     background: transparent;
     color: #fff;
-    font-size: 30px;
+    font-size: 28px;
     font-weight: 800;
     letter-spacing: 1px;
 }
 .dep-line-input::placeholder {
     color: rgba(181, 170, 212, 0.45);
     letter-spacing: 4px;
+}
+.dep-rules-box {
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: rgba(16, 9, 32, 0.85);
+    border: 1px solid rgba(216, 180, 254, 0.16);
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.55;
 }
 .dep-loader-box {
     display: none;
@@ -210,7 +285,7 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 18px 14px;
+    padding: 16px 14px;
     border-radius: 18px;
     background: rgba(21, 12, 42, 0.92);
     border: 1px solid rgba(216, 180, 254, 0.24);
@@ -223,7 +298,7 @@
 .qr-amt-label {
     font-size: 18px;
     font-weight: 900;
-    color: #fff;
+    color: #fbbf24;
 }
 .qr-upi-line {
     width: 100%;
@@ -257,12 +332,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 16px;
+    padding: 13px 15px;
     border-radius: 14px;
     background: rgba(21, 12, 42, 0.92);
     border: 1px solid rgba(216, 180, 254, 0.22);
     color: #fff;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
     text-decoration: none;
 }
@@ -279,28 +354,65 @@
 .utr-underline:focus {
     border-bottom-color: #d8b4fe;
 }
+.history-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+.hist-pill-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(216, 180, 254, 0.22);
+    background: rgba(21, 12, 42, 0.85);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.hist-pill-btn.active {
+    color: #fff;
+    border-color: #c084fc;
+    background: rgba(147, 51, 234, 0.34);
+}
 .dep-history-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-bottom: 16px;
 }
-.dep-history-card {
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: rgba(21, 12, 42, 0.92);
-    border: 1px solid rgba(216, 180, 254, 0.2);
+.tx-card-v2 {
+    padding: 13px 14px;
+    border-radius: 15px;
+    background: rgba(20, 11, 40, 0.96);
+    border: 1px solid rgba(216, 180, 254, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
 }
-.dep-history-top {
+.tx-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
 }
-.dep-history-amt {
-    font-size: 15px;
+.tx-type-badge {
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 800;
-    color: #fff;
+    letter-spacing: 0.3px;
+}
+.tx-type-badge.deposit {
+    color: #ecfdf5;
+    background: linear-gradient(135deg, #15803d, #22c55e);
+}
+.tx-type-badge.withdraw {
+    color: #fff1f2;
+    background: linear-gradient(135deg, #be123c, #ef4444);
 }
 .dep-status-badge {
     padding: 3px 9px;
@@ -310,9 +422,9 @@
     letter-spacing: 0.4px;
 }
 .dep-status-badge.pending {
-    background: rgba(216, 180, 254, 0.16);
-    color: #d8b4fe;
-    border: 1px solid rgba(216, 180, 254, 0.35);
+    background: rgba(251, 191, 36, 0.14);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.35);
 }
 .dep-status-badge.approved {
     background: rgba(52, 211, 153, 0.16);
@@ -324,15 +436,54 @@
     color: #fb7185;
     border: 1px solid rgba(251, 113, 133, 0.35);
 }
-.dep-history-meta {
+.tx-row-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     font-size: 12px;
-    color: var(--muted);
-    margin-top: 5px;
 }
-.dep-history-time {
-    font-size: 11px;
+.tx-row-k {
     color: var(--muted);
+}
+.tx-row-v {
+    color: #f8fafc;
+    font-weight: 700;
+    text-align: right;
+    word-break: break-all;
+}
+.tx-row-v.gold {
+    color: #fbbf24;
+    font-weight: 900;
+    font-size: 13.5px;
+}
+.tx-copy-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    color: var(--neon);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+.tx-urge-btn {
     margin-top: 2px;
+    width: 100%;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    background: rgba(244, 63, 94, 0.16);
+    color: #fda4af;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.tx-urge-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 .wa-float-btn {
     position: fixed;
@@ -356,7 +507,7 @@
 .wd-note {
     font-size: 12px;
     color: var(--muted);
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     line-height: 1.45;
 }
 .wd-pin-status {
@@ -368,8 +519,21 @@
     border-radius: 12px;
     background: rgba(9, 5, 18, 0.8);
     border: 1px solid rgba(216, 180, 254, 0.2);
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     font-size: 12px;
+}
+.wd-saved-upi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 11px;
+    background: rgba(21, 12, 42, 0.82);
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    color: #d1fae5;
 }
 </style>
 </head>
@@ -582,12 +746,24 @@
         </div>
 
         <div class="sec-head">
-            <h2 class="sec-title">Add Money History</h2>
+            <h2 class="sec-title">Deposit History</h2>
+        </div>
+        <div class="history-filter-bar" id="depositFilterBar">
+            <button type="button" class="hist-pill-btn active" data-filter="ALL" onclick="setHistoryFilter('deposit', 'ALL', this)">All</button>
+            <button type="button" class="hist-pill-btn" data-filter="PENDING" onclick="setHistoryFilter('deposit', 'PENDING', this)">Pending</button>
+            <button type="button" class="hist-pill-btn" data-filter="COMPLETED" onclick="setHistoryFilter('deposit', 'COMPLETED', this)">Completed</button>
+            <button type="button" class="hist-pill-btn" data-filter="REJECTED" onclick="setHistoryFilter('deposit', 'REJECTED', this)">Rejected</button>
         </div>
         <div class="dep-history-list" id="depositHistoryList"></div>
 
         <div class="sec-head">
             <h2 class="sec-title">Withdrawal History</h2>
+        </div>
+        <div class="history-filter-bar" id="withdrawFilterBar">
+            <button type="button" class="hist-pill-btn active" data-filter="ALL" onclick="setHistoryFilter('withdraw', 'ALL', this)">All</button>
+            <button type="button" class="hist-pill-btn" data-filter="PENDING" onclick="setHistoryFilter('withdraw', 'PENDING', this)">Pending</button>
+            <button type="button" class="hist-pill-btn" data-filter="COMPLETED" onclick="setHistoryFilter('withdraw', 'COMPLETED', this)">Completed</button>
+            <button type="button" class="hist-pill-btn" data-filter="REJECTED" onclick="setHistoryFilter('withdraw', 'REJECTED', this)">Rejected</button>
         </div>
         <div class="dep-history-list" id="withdrawHistoryList"></div>
 
@@ -668,13 +844,13 @@
     </div>
 </div>
 
-<!-- WITHDRAWAL REQUEST SHEET -->
+<!-- WITHDRAWAL REQUEST SHEET (SINGLE UPI) -->
 <div class="sheet-backdrop" id="withdrawSheet" onclick="backdropClose(event, 'withdrawSheet')">
     <div class="sheet">
         <div class="sheet-head">
             <div>
                 <div class="sheet-title">Withdraw Money</div>
-                <div class="sheet-sub" style="margin-bottom:0;">Min ₹20 • Max ₹20,000</div>
+                <div class="sheet-sub" style="margin-bottom:0;">Channel: UPI • Min ₹20 • Max ₹20,000</div>
             </div>
             <button type="button" class="sheet-close-btn" onclick="closeSheet('withdrawSheet')" aria-label="Close">×</button>
         </div>
@@ -684,7 +860,21 @@
             <button type="button" class="qr-copy-btn" onclick="openWithdrawPinSheet()">Set / Change PIN</button>
         </div>
 
-        <div class="field">
+        <div class="wd-saved-upi-row" id="wdSavedUpiBox" style="display:none;">
+            <span>Saved UPI: <strong id="wdSavedUpiVal">-</strong></span>
+            <button type="button" class="qr-copy-btn" onclick="useSavedWithdrawUpi()">Use</button>
+        </div>
+
+        <div class="amt-preset-grid" id="wdPresetGrid">
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 20, this)">₹20</button>
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 50, this)">₹50</button>
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 100, this)">₹100</button>
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 200, this)">₹200</button>
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 500, this)">₹500</button>
+            <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('withdraw', 1000, this)">₹1000</button>
+        </div>
+
+        <div class="field" style="margin-top:10px;">
             <label for="wdUpiId">UPI ID</label>
             <input type="text" id="wdUpiId" placeholder="e.g. player@okaxis">
         </div>
@@ -694,7 +884,7 @@
         </div>
         <div class="field">
             <label for="wdAmount">Amount (₹20 – ₹20,000)</label>
-            <input type="number" id="wdAmount" inputmode="numeric" min="20" max="20000" placeholder="e.g. 100">
+            <input type="number" id="wdAmount" inputmode="numeric" min="20" max="20000" placeholder="e.g. 100" oninput="syncPresetHighlight('withdraw', this.value)">
         </div>
         <div class="field">
             <label for="wdPinInput">Withdrawal PIN</label>
@@ -799,31 +989,56 @@
     </div>
 </div>
 
-<!-- FULLSCREEN DEPOSIT FLOW -->
+<!-- FULLSCREEN DEPOSIT FLOW (SINGLE CHANNEL: UPI PAY) -->
 <div class="dep-fullscreen" id="depositSheet">
     <div class="dep-topbar">
         <button type="button" class="dep-back-btn" id="depBackBtn" onclick="closeDepositFullscreen()" aria-label="Back">&lt;</button>
-        <div class="dep-top-title">Add Money</div>
+        <div class="dep-top-title">Add Money • UPI Pay</div>
         <div class="dep-timer-pill" id="depTimerText">05:00</div>
     </div>
 
     <div class="dep-body">
-        <!-- Step 1: Amount -->
+        <!-- Step 1: Channel + Presets + Amount -->
         <div class="dep-step active" id="depStepAmount">
-            <p class="dep-hint">Enter the amount you want to deposit into your wallet.</p>
+            <div class="gateway-channel-card">
+                <div class="gateway-channel-left">
+                    <span class="gateway-badge">UPI PAY</span>
+                    <div>
+                        <div class="gateway-title">UPI Pay Gateway</div>
+                        <div class="gateway-sub">Single channel • QR &amp; UPI app deposit</div>
+                    </div>
+                </div>
+                <span class="gateway-active-pill">ACTIVE</span>
+            </div>
+
+            <p class="dep-hint">Quick amount chuno ya khud enter karo (Min ₹10).</p>
+
+            <div class="amt-preset-grid" id="depPresetGrid">
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 20, this)">₹20</button>
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 50, this)">₹50</button>
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 100, this)">₹100</button>
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 200, this)">₹200</button>
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 500, this)">₹500</button>
+                <button type="button" class="amt-chip-btn" onclick="selectPresetAmount('deposit', 1000, this)">₹1000</button>
+            </div>
 
             <div class="dep-line-input-wrap">
                 <span class="dep-line-prefix">₹</span>
-                <input type="number" class="dep-line-input" id="depAmount" min="10" inputmode="numeric" placeholder="_____">
+                <input type="number" class="dep-line-input" id="depAmount" min="10" inputmode="numeric" placeholder="_____" oninput="syncPresetHighlight('deposit', this.value)">
             </div>
 
-            <button type="button" class="btn-pri" id="generateQrBtn" onclick="startDepositQrGeneration()">Confirm</button>
+            <div class="dep-rules-box">
+                • Payment ke baad 12-digit UTR submit karna zaroori hai.<br>
+                • Same UTR dubara use na karein; admin verification ke baad wallet update hoga.
+            </div>
+
+            <button type="button" class="btn-pri" id="generateQrBtn" onclick="startDepositQrGeneration()">Confirm &amp; Generate QR</button>
         </div>
 
         <!-- Step 2: Loading -->
         <div class="dep-loader-box" id="depStepLoading">
             <div class="dep-spinner"></div>
-            <span>Generating QR code...</span>
+            <span>Generating UPI Pay QR code...</span>
         </div>
 
         <!-- Step 3: QR + Apps + UTR -->
@@ -894,11 +1109,16 @@
     const APK_DOWNLOAD_URL = "https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab";
     const WITHDRAW_MIN = 20;
     const WITHDRAW_MAX = 20000;
+    const URGE_COOLDOWN_MS = 30 * 60 * 1000;
+
     let _qrTimer = null;
     let _depCountdown = null;
     let _depSecondsLeft = 300;
     let _cachedWithdrawPinHash = "";
+    let _savedWithdrawUpi = "";
     let _submittingDeposit = false;
+
+    window._histFilter = window._histFilter || { deposit: "ALL", withdraw: "ALL" };
 
     (function setupApkDownloadButton() {
         const topBtn = document.getElementById("apkDownloadBtn");
@@ -914,6 +1134,80 @@
         }
     })();
 
+    function generateOrderNumber(prefix) {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        return `${prefix}${stamp}${rand}`;
+    }
+
+    window.copyOrderNo = function (orderNo) {
+        if (!orderNo) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(orderNo).then(() => showToast("Order number copied")).catch(() => showToast(orderNo));
+        } else {
+            showToast(orderNo);
+        }
+    };
+
+    window.syncPresetHighlight = function (mode, val) {
+        const gridId = mode === "deposit" ? "depPresetGrid" : "wdPresetGrid";
+        const num = Number(val);
+        document.querySelectorAll(`#${gridId} .amt-chip-btn`).forEach(btn => {
+            const chipVal = Number((btn.textContent || "").replace(/[^\d]/g, ""));
+            btn.classList.toggle("active", num > 0 && chipVal === num);
+        });
+    };
+
+    window.selectPresetAmount = function (mode, amount, btn) {
+        const inputId = mode === "deposit" ? "depAmount" : "wdAmount";
+        const input = document.getElementById(inputId);
+        if (input) input.value = String(amount);
+        window.syncPresetHighlight(mode, amount);
+        if (btn) btn.focus();
+    };
+
+    window.setHistoryFilter = function (kind, filterVal, btn) {
+        window._histFilter[kind] = filterVal;
+        const barId = kind === "deposit" ? "depositFilterBar" : "withdrawFilterBar";
+        document.querySelectorAll(`#${barId} .hist-pill-btn`).forEach(el => {
+            el.classList.toggle("active", el === btn);
+        });
+        if (kind === "deposit" && typeof window.renderDepositHistory === "function") {
+            window.renderDepositHistory();
+        }
+        if (kind === "withdraw" && typeof window.renderWithdrawHistory === "function") {
+            window.renderWithdrawHistory();
+        }
+    };
+
+    window.urgeWithdrawalOrder = async function (reqId, btn) {
+        const user = auth.currentUser;
+        if (!user || !reqId) return;
+
+        const now = Date.now();
+        const localKey = `ra_urge_${reqId}`;
+        const prevLocal = Number(localStorage.getItem(localKey) || 0);
+        if (now - prevLocal < URGE_COOLDOWN_MS) {
+            const remMin = Math.ceil((URGE_COOLDOWN_MS - (now - prevLocal)) / 60000);
+            return showToast(`Urge already sent. Try again in ${remMin} min.`);
+        }
+
+        if (btn) btn.disabled = true;
+        try {
+            await db.ref(`withdrawalRequests/${reqId}`).update({
+                urgedAt: now,
+                urgeCount: firebase.database.ServerValue.increment(1)
+            });
+            localStorage.setItem(localKey, String(now));
+            showToast("Urge sent to admin for faster processing");
+        } catch (err) {
+            showToast("Urge failed: " + (err.message || err));
+            if (btn) btn.disabled = false;
+        }
+    };
+
     function paintCachedWallet(uid) {
         if (!uid) return;
         try {
@@ -928,6 +1222,29 @@
             }
         } catch (_) {}
     }
+
+    function syncSavedWithdrawUpiUI(upi) {
+        _savedWithdrawUpi = String(upi || "").trim().toLowerCase();
+        const box = document.getElementById("wdSavedUpiBox");
+        const val = document.getElementById("wdSavedUpiVal");
+        if (box && val) {
+            if (_savedWithdrawUpi) {
+                val.textContent = _savedWithdrawUpi;
+                box.style.display = "flex";
+            } else {
+                box.style.display = "none";
+            }
+        }
+    }
+
+    window.useSavedWithdrawUpi = function () {
+        if (!_savedWithdrawUpi) return;
+        const u1 = document.getElementById("wdUpiId");
+        const u2 = document.getElementById("wdConfirmUpiId");
+        if (u1) u1.value = _savedWithdrawUpi;
+        if (u2) u2.value = _savedWithdrawUpi;
+        showToast("Saved UPI applied");
+    };
 
     window.openLogoutModal = function () {
         document.getElementById("logoutModal")?.classList.add("open");
@@ -1024,10 +1341,16 @@
             return;
         }
 
+        try {
+            const uSnap = await db.ref(`users/${user.uid}/savedWithdrawUpi`).get();
+            syncSavedWithdrawUpiUI(uSnap.exists() ? uSnap.val() : "");
+        } catch (_) {}
+
         ["wdUpiId", "wdConfirmUpiId", "wdAmount", "wdPinInput"].forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.value = "";
+            if (el) el.value = _savedWithdrawUpi && (id === "wdUpiId" || id === "wdConfirmUpiId") ? _savedWithdrawUpi : "";
         });
+        window.syncPresetHighlight("withdraw", "");
         document.getElementById("withdrawSheet")?.classList.add("open");
     };
 
@@ -1069,14 +1392,20 @@
 
             if (!txResult.committed) return showToast("Insufficient wallet balance");
 
+            await db.ref(`users/${user.uid}/savedWithdrawUpi`).set(upi).catch(() => {});
+            syncSavedWithdrawUpiUI(upi);
+
             const reqRef = db.ref("withdrawalRequests").push();
+            const orderNo = generateOrderNumber("WD");
             const ign = (window.state && window.state.playerIgn) || user.displayName || "Player";
             const now = Date.now();
 
             await reqRef.set({
                 id: reqRef.key,
+                orderNo,
                 uid: user.uid,
                 ign,
+                method: "UPI",
                 upi,
                 amount,
                 status: "PENDING",
@@ -1086,6 +1415,7 @@
             const txRef = db.ref(`walletTransactions/${user.uid}`).push();
             await txRef.set({
                 id: txRef.key,
+                orderNo,
                 type: "WITHDRAWAL_REQUEST",
                 requestId: reqRef.key,
                 upi,
@@ -1095,7 +1425,7 @@
             });
 
             window.closeSheet("withdrawSheet");
-            showToast(`₹${amount} withdrawal request submitted`);
+            showToast(`₹${amount} withdrawal submitted (${orderNo})`);
         } catch (err) {
             showToast("Withdrawal failed: " + (err.message || err));
         } finally {
@@ -1249,16 +1579,20 @@
 
         try {
             const reqRef = db.ref("depositRequests").push();
+            const orderNo = generateOrderNumber("RC");
             await reqRef.set({
                 id: reqRef.key,
+                orderNo,
                 uid: user.uid,
                 name: user.displayName || "Player",
+                channel: "UPI_PAY",
+                upiId: getActiveDepositUpi(),
                 amount: amt,
                 utr,
                 status: "PENDING",
                 createdAt: Date.now()
             });
-            showToast("UTR submitted for verification");
+            showToast(`UTR submitted (${orderNo})`);
             window.closeDepositFullscreen();
         } catch (err) {
             showToast("Submit failed: " + (err.message || err));
@@ -1280,6 +1614,7 @@
         if (amt) amt.value = "";
         if (utr) utr.value = "";
         if (genBtn) genBtn.disabled = false;
+        window.syncPresetHighlight("deposit", "");
         setDepStep("amount");
         const sheet = document.getElementById("depositSheet");
         if (sheet) {
@@ -1311,6 +1646,9 @@
         if (pName) pName.textContent = user.displayName || "Player";
         if (pEmail) pEmail.textContent = user.email || "";
         getUserWithdrawPinHash(user.uid).then(h => updatePinStatusUI(Boolean(h))).catch(() => {});
+        db.ref(`users/${user.uid}/savedWithdrawUpi`).get().then(s => {
+            if (s.exists()) syncSavedWithdrawUpiUI(s.val());
+        }).catch(() => {});
         if (typeof startRealtimeListeners === "function") startRealtimeListeners(user);
     });
 })();
