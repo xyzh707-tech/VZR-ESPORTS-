@@ -318,6 +318,24 @@ function showLoginUI() {
     if (loginShell) loginShell.style.opacity = "1";
 }
 
+function createGoogleProvider() {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({
+        prompt: "select_account"
+    });
+    return provider;
+}
+
+function clearSwitchAccountQuery() {
+    try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("switchAccount")) {
+            url.searchParams.delete("switchAccount");
+            window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
+        }
+    } catch (_) {}
+}
+
 function triggerLightningJhatka() {
     if (!boltStage || !thunderBolt) return;
     const randomLeft = Math.floor(20 + Math.random() * 60);
@@ -355,19 +373,19 @@ async function syncUserAndGoHome(u) {
 async function handleGoogleLogin() {
     if (_isRedirecting) return;
     triggerLightningJhatka();
-    setStatus("Signing in with Google...");
+    setStatus("Choose your Google account...");
     if (googleLoginBtn) googleLoginBtn.disabled = true;
 
     try {
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-        const provider = new firebase.auth.GoogleAuthProvider();
+        const provider = createGoogleProvider();
         const res = await auth.signInWithPopup(provider);
         await syncUserAndGoHome(res.user);
     } catch (err) {
         if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
             try {
                 await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-                const provider = new firebase.auth.GoogleAuthProvider();
+                const provider = createGoogleProvider();
                 await auth.signInWithRedirect(provider);
                 return;
             } catch (redirErr) {
@@ -381,6 +399,7 @@ async function handleGoogleLogin() {
     }
 }
 
+clearSwitchAccountQuery();
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
 auth.getRedirectResult().then(async (res) => {
