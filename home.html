@@ -7,15 +7,59 @@
 <link rel="stylesheet" href="style.css">
 <style>
 .apk-icon-btn {
-    color: var(--neon);
-    border-color: rgba(216, 180, 254, 0.35);
-    background: rgba(147, 51, 234, 0.18);
+    color: #ecfdf5;
+    border-color: rgba(134, 239, 172, 0.55);
+    background: linear-gradient(135deg, #15803d, #22c55e);
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.28);
     text-decoration: none;
-    display: grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
 }
 .apk-icon-btn:active {
-    transform: scale(0.94);
+    transform: scale(0.95);
+}
+.apk-banner-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: rgba(20, 40, 30, 0.72);
+    border: 1px solid rgba(134, 239, 172, 0.28);
+}
+.apk-banner-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+}
+.apk-banner-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 1px;
+}
+.apk-banner-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
 }
 .logout-modal-card {
     text-align: center;
@@ -344,17 +388,18 @@
                 <span id="topWalletVal">0</span>
             </button>
             <a id="apkDownloadBtn"
-               class="icon-btn apk-icon-btn"
-               href="https://t.me/vertex_worker/23"
-               target="_blank"
+               class="apk-icon-btn"
+               href="https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab"
+               download="royal_arena_v1.0.0_1797602506209.aab"
                rel="noopener noreferrer"
-               aria-label="Download APK"
-               title="Download APK">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+               aria-label="Download App"
+               title="Download App">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 3v12"></path>
                     <path d="m7 10 5 5 5-5"></path>
                     <path d="M5 20h14"></path>
                 </svg>
+                <span>APP</span>
             </a>
             <button type="button" class="icon-btn" onclick="toggleRoomAlerts()" aria-label="Notifications">
                 <canvas id="bellCanvas" width="40" height="40"></canvas>
@@ -365,6 +410,25 @@
 
     <!-- HOME VIEW -->
     <section id="view-home" class="view-panel active">
+        <div class="apk-banner-card" id="apkBannerCard">
+            <div>
+                <div class="apk-banner-title">Royal Arena App (v1.0.0)</div>
+                <div class="apk-banner-sub">Release build • Fast room alerts &amp; lobby updates</div>
+            </div>
+            <a id="apkBannerBtn"
+               class="apk-banner-btn"
+               href="https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab"
+               download="royal_arena_v1.0.0_1797602506209.aab"
+               rel="noopener noreferrer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"></path>
+                    <path d="m7 10 5 5 5-5"></path>
+                    <path d="M5 20h14"></path>
+                </svg>
+                <span>DOWNLOAD</span>
+            </a>
+        </div>
+
         <div class="alert-strip is-on" id="alertStrip">
             <div class="alert-left">
                 <canvas id="boltCanvas" width="36" height="36"></canvas>
@@ -827,7 +891,7 @@
 <script>
 (() => {
     const DEPOSIT_UPI_ID = "fbnanbspt@ptyes";
-    const APK_DOWNLOAD_URL = "https://t.me/vertex_worker/23";
+    const APK_DOWNLOAD_URL = "https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab";
     const WITHDRAW_MIN = 20;
     const WITHDRAW_MAX = 20000;
     let _qrTimer = null;
@@ -837,13 +901,16 @@
     let _submittingDeposit = false;
 
     (function setupApkDownloadButton() {
-        const btn = document.getElementById("apkDownloadBtn");
-        if (!btn) return;
-        btn.href = APK_DOWNLOAD_URL;
+        const topBtn = document.getElementById("apkDownloadBtn");
+        const bannerBtn = document.getElementById("apkBannerBtn");
+        const bannerCard = document.getElementById("apkBannerCard");
+        if (topBtn) topBtn.href = APK_DOWNLOAD_URL;
+        if (bannerBtn) bannerBtn.href = APK_DOWNLOAD_URL;
         const ua = navigator.userAgent || "";
         const isWebView = /wv|AppMint/i.test(ua) || window.matchMedia("(display-mode: standalone)").matches;
         if (isWebView) {
-            btn.style.display = "none";
+            if (topBtn) topBtn.style.display = "none";
+            if (bannerCard) bannerCard.style.display = "none";
         }
     })();
 
