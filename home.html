@@ -6,6 +6,36 @@
 <title>Home | Royal Arena</title>
 <link rel="stylesheet" href="style.css">
 <style>
+.apk-icon-btn {
+    color: var(--neon);
+    border-color: rgba(216, 180, 254, 0.35);
+    background: rgba(147, 51, 234, 0.18);
+    text-decoration: none;
+    display: grid;
+    place-items: center;
+}
+.apk-icon-btn:active {
+    transform: scale(0.94);
+}
+.logout-modal-card {
+    text-align: center;
+    border: 1px solid rgba(216, 180, 254, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+.logout-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: var(--neon);
+    background: rgba(168, 85, 247, 0.18);
+    border: 1px solid rgba(216, 180, 254, 0.3);
+}
+.logout-yes-btn {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+}
 .dep-fullscreen {
     position: fixed;
     inset: 0;
@@ -313,6 +343,19 @@
                 <span>₹</span>
                 <span id="topWalletVal">0</span>
             </button>
+            <a id="apkDownloadBtn"
+               class="icon-btn apk-icon-btn"
+               href="https://t.me/vertex_worker/23"
+               target="_blank"
+               rel="noopener noreferrer"
+               aria-label="Download APK"
+               title="Download APK">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"></path>
+                    <path d="m7 10 5 5 5-5"></path>
+                    <path d="M5 20h14"></path>
+                </svg>
+            </a>
             <button type="button" class="icon-btn" onclick="toggleRoomAlerts()" aria-label="Notifications">
                 <canvas id="bellCanvas" width="40" height="40"></canvas>
                 <span class="dot"></span>
@@ -334,7 +377,7 @@
         <div class="banner-slider" id="bannerSlider">
             <div class="banner-track" id="bannerTrack">
                 <div class="banner-slide">
-                    <img src="image1.png" alt="Featured Tournament Banner 1">
+                    <img src="image1.png" alt="Featured Tournament Banner 1" loading="eager" decoding="async">
                     <div class="banner-overlay">
                         <span class="badge-tag">ROYAL ARENA • EDITION</span>
                         <div class="banner-title">Daily Scrims &amp; Custom Rush</div>
@@ -342,7 +385,7 @@
                     </div>
                 </div>
                 <div class="banner-slide">
-                    <img src="image2.png" alt="Featured Tournament Banner 2">
+                    <img src="image2.png" alt="Featured Tournament Banner 2" loading="lazy" decoding="async">
                     <div class="banner-overlay">
                         <span class="badge-tag">NEW SEASON • MEGA WEEK</span>
                         <div class="banner-title">Solo Rush Championship</div>
@@ -350,7 +393,7 @@
                     </div>
                 </div>
                 <div class="banner-slide">
-                    <img src="image3.png" alt="Featured Tournament Banner 3">
+                    <img src="image3.png" alt="Featured Tournament Banner 3" loading="lazy" decoding="async">
                     <div class="banner-overlay">
                         <span class="badge-tag">DUO CLASH • 24 TEAMS</span>
                         <div class="banner-title">Royal Clash Duo Scrim</div>
@@ -358,7 +401,7 @@
                     </div>
                 </div>
                 <div class="banner-slide">
-                    <img src="image4.png" alt="Featured Tournament Banner 4">
+                    <img src="image4.png" alt="Featured Tournament Banner 4" loading="lazy" decoding="async">
                     <div class="banner-overlay">
                         <span class="badge-tag">SQUAD CUP • ALPINE</span>
                         <div class="banner-title">Royal Squad Cup</div>
@@ -366,7 +409,7 @@
                     </div>
                 </div>
                 <div class="banner-slide">
-                    <img src="image5.png" alt="Featured Tournament Banner 5">
+                    <img src="image5.png" alt="Featured Tournament Banner 5" loading="lazy" decoding="async">
                     <div class="banner-overlay">
                         <span class="badge-tag">FREE ENTRY • PRACTICE</span>
                         <div class="banner-title">Free Practice Rush</div>
@@ -505,9 +548,24 @@
             <div style="font-size:12.5px; color:var(--muted); margin-top:8px;">
                 Default IGN: <strong id="profIgn" style="color:var(--neon);">Not Set</strong> • UID: <strong id="profUid" style="color:var(--neon);">Not Set</strong>
             </div>
-            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="logoutUser()">Sign Out</button>
+            <button type="button" class="btn-sec" style="width:100%; margin-top:14px;" onclick="openLogoutModal()">Sign Out</button>
         </div>
     </section>
+</div>
+
+<!-- PREMIUM LOGOUT CONFIRMATION MODAL -->
+<div class="sheet-backdrop" id="logoutModal" onclick="backdropClose(event, 'logoutModal')">
+    <div class="sheet logout-modal-card">
+        <div class="logout-badge">CONFIRM ACTION</div>
+        <div class="sheet-title" style="margin-top:6px;">Log out of Royal Arena?</div>
+        <div class="sheet-sub" style="margin-top:6px;">
+            Kya tumhe log out karna hai? Agli baar login karte waqt account choose karne ka option milega.
+        </div>
+        <div class="row-2" style="margin-top:18px;">
+            <button type="button" class="btn-sec" onclick="closeSheet('logoutModal')">No</button>
+            <button type="button" class="btn-pri logout-yes-btn" id="confirmLogoutBtn" onclick="confirmLogoutUser()">Yes</button>
+        </div>
+    </div>
 </div>
 
 <!-- Floating WhatsApp Customer Service Icon -->
@@ -769,6 +827,7 @@
 <script>
 (() => {
     const DEPOSIT_UPI_ID = "fbnanbspt@ptyes";
+    const APK_DOWNLOAD_URL = "https://t.me/vertex_worker/23";
     const WITHDRAW_MIN = 20;
     const WITHDRAW_MAX = 20000;
     let _qrTimer = null;
@@ -776,6 +835,60 @@
     let _depSecondsLeft = 300;
     let _cachedWithdrawPinHash = "";
     let _submittingDeposit = false;
+
+    (function setupApkDownloadButton() {
+        const btn = document.getElementById("apkDownloadBtn");
+        if (!btn) return;
+        btn.href = APK_DOWNLOAD_URL;
+        const ua = navigator.userAgent || "";
+        const isWebView = /wv|AppMint/i.test(ua) || window.matchMedia("(display-mode: standalone)").matches;
+        if (isWebView) {
+            btn.style.display = "none";
+        }
+    })();
+
+    function paintCachedWallet(uid) {
+        if (!uid) return;
+        try {
+            const raw = localStorage.getItem(`ra_cache_${uid}`);
+            if (!raw) return;
+            const cached = JSON.parse(raw);
+            if (typeof cached.wallet === "number") {
+                const topW = document.getElementById("topWalletVal");
+                const bigW = document.getElementById("walletBigVal");
+                if (topW) topW.textContent = String(cached.wallet);
+                if (bigW) bigW.textContent = String(cached.wallet);
+            }
+        } catch (_) {}
+    }
+
+    window.openLogoutModal = function () {
+        document.getElementById("logoutModal")?.classList.add("open");
+    };
+
+    window.confirmLogoutUser = async function () {
+        const btn = document.getElementById("confirmLogoutBtn");
+        if (btn) btn.disabled = true;
+
+        try {
+            const uid = auth.currentUser?.uid;
+            if (typeof window.logoutUser === "function") {
+                await window.logoutUser();
+            } else {
+                await auth.signOut();
+            }
+            if (uid) {
+                try { localStorage.removeItem(`ra_cache_${uid}`); } catch (_) {}
+            }
+            try { sessionStorage.clear(); } catch (_) {}
+            window.location.replace("index.html?switchAccount=1");
+        } catch (err) {
+            if (typeof showToast === "function") {
+                showToast("Logout failed: " + (err.message || err));
+            }
+            if (btn) btn.disabled = false;
+        }
+    };
 
     async function hashPin(pin) {
         if (window.crypto && crypto.subtle) {
@@ -1050,7 +1163,7 @@
             } finally {
                 if (genBtn) genBtn.disabled = false;
             }
-        }, 900);
+        }, 700);
     };
 
     window.submitDepositRequest = async function () {
@@ -1124,6 +1237,7 @@
         }
         window.state = window.state || {};
         window.state.user = user;
+        paintCachedWallet(user.uid);
         if (typeof syncAlertUI === "function") syncAlertUI();
         const pName = document.getElementById("profName");
         const pEmail = document.getElementById("profEmail");
