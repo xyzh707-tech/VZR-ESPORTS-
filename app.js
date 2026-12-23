@@ -26,6 +26,15 @@ const MODE_POSTERS = {
 const WITHDRAW_MIN = 20;
 const WITHDRAW_MAX = 20000;
 
+const DEFAULT_APP_DOWNLOAD = {
+    url: "https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab",
+    fileName: "royal_arena_v1.0.0_1797602506209.aab",
+    version: "v1.0.0",
+    label: "DOWNLOAD",
+    topLabel: "APP",
+    enabled: true
+};
+
 let _listenersStartedForUid = null;
 
 function escapeHtml(val) {
@@ -61,6 +70,7 @@ const state = {
     myWithdrawals: [],
     joinedMap: {},
     bookingsByMatch: {},
+    appDownload: { ...DEFAULT_APP_DOWNLOAD },
     socialLinks: {
         instagram: "https://instagram.com",
         whatsapp: "https://whatsapp.com",
@@ -72,6 +82,125 @@ const state = {
         note: "Wallet Deposit"
     }
 };
+
+function injectGreenDownloadStyles() {
+    if (document.getElementById("raGreenDownloadStyle")) return;
+    const style = document.createElement("style");
+    style.id = "raGreenDownloadStyle";
+    style.textContent = `
+        #apkDownloadBtn.apk-icon-btn,
+        .apk-icon-btn.ra-green-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            width: auto;
+            height: 34px;
+            padding: 0 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(134, 239, 172, 0.65);
+            background: linear-gradient(135deg, #15803d, #22c55e);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.35px;
+            text-decoration: none;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.32);
+            white-space: nowrap;
+        }
+        #apkDownloadBtn.apk-icon-btn:active,
+        .apk-icon-btn.ra-green-btn:active,
+        #apkBannerBtn.apk-banner-btn:active {
+            transform: scale(0.95);
+        }
+        #apkBannerCard.apk-banner-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            background: rgba(20, 40, 30, 0.78);
+            border: 1px solid rgba(134, 239, 172, 0.32);
+        }
+        #apkBannerBtn.apk-banner-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            border: 1px solid rgba(187, 247, 208, 0.55);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.35px;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.28);
+            white-space: nowrap;
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function setButtonLabel(el, text) {
+    if (!el) return;
+    const span = el.querySelector("span:last-child");
+    if (span) {
+        span.textContent = text;
+    } else {
+        el.textContent = text;
+    }
+}
+
+function bindDownloadClickFeedback(el, cfg) {
+    if (!el || el.dataset.raDownloadBound === "1") return;
+    el.dataset.raDownloadBound = "1";
+    el.addEventListener("click", () => {
+        const url = String(el.href || cfg.url || "");
+        if (url.toLowerCase().endsWith(".aab")) {
+            showToast("Downloading AAB build (Play Console bundle)");
+        } else {
+            showToast("Starting app download...");
+        }
+    });
+}
+
+function applyAppDownloadUI() {
+    injectGreenDownloadStyles();
+    const cfg = { ...DEFAULT_APP_DOWNLOAD, ...(state.appDownload || {}) };
+    const ua = navigator.userAgent || "";
+    const isWebView = /wv|AppMint/i.test(ua) || window.matchMedia("(display-mode: standalone)").matches;
+    const shouldHide = !cfg.enabled || isWebView;
+
+    const topBtn = document.getElementById("apkDownloadBtn");
+    const bannerCard = document.getElementById("apkBannerCard");
+    const bannerBtn = document.getElementById("apkBannerBtn");
+
+    if (topBtn) {
+        topBtn.classList.add("ra-green-btn");
+        topBtn.href = cfg.url;
+        topBtn.setAttribute("download", cfg.fileName || "royal_arena.aab");
+        setButtonLabel(topBtn, cfg.topLabel || "APP");
+        topBtn.style.display = shouldHide ? "none" : "inline-flex";
+        bindDownloadClickFeedback(topBtn, cfg);
+    }
+
+    if (bannerCard) {
+        bannerCard.style.display = shouldHide ? "none" : "flex";
+        const titleEl = bannerCard.querySelector(".apk-banner-title");
+        if (titleEl && cfg.version) {
+            titleEl.textContent = `Royal Arena App (${cfg.version})`;
+        }
+    }
+
+    if (bannerBtn) {
+        bannerBtn.href = cfg.url;
+        bannerBtn.setAttribute("download", cfg.fileName || "royal_arena.aab");
+        setButtonLabel(bannerBtn, cfg.label || "DOWNLOAD");
+        bindDownloadClickFeedback(bannerBtn, cfg);
+    }
+}
 
 function cacheWalletBalance(uid, balance) {
     if (!uid) return;
@@ -1257,6 +1386,18 @@ function startRealtimeListeners(user) {
         syncWalletUI();
     });
 
+    db.ref("settings/appDownload").on("value", snap => {
+        const dl = snap.val();
+        if (dl && typeof dl === "object") {
+            state.appDownload = {
+                ...DEFAULT_APP_DOWNLOAD,
+                ...dl,
+                url: String(dl.url || DEFAULT_APP_DOWNLOAD.url).trim()
+            };
+            applyAppDownloadUI();
+        }
+    });
+
     db.ref("settings/upiConfig").on("value", snap => {
         const cfg = snap.val();
         if (cfg && cfg.upiId) {
@@ -1414,6 +1555,7 @@ function startRealtimeListeners(user) {
     resetProgressBar();
 })();
 
+applyAppDownloadUI();
 renderAllCanvases();
 syncAlertUI();
 syncWalletUI();
