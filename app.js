@@ -25,6 +25,7 @@ const MODE_POSTERS = {
 
 const WITHDRAW_MIN = 20;
 const WITHDRAW_MAX = 20000;
+const URGE_COOLDOWN_MS = 30 * 60 * 1000;
 
 const DEFAULT_APP_DOWNLOAD = {
     url: "https://github.com/xyzh707-tech/VZR-ESPORTS-/releases/download/v1.0.0/royal_arena_v1.0.0_1797602506209.aab",
@@ -36,6 +37,11 @@ const DEFAULT_APP_DOWNLOAD = {
 };
 
 let _listenersStartedForUid = null;
+
+window._histFilter = window._histFilter || {
+    deposit: "ALL",
+    withdraw: "ALL"
+};
 
 function escapeHtml(val) {
     return String(val ?? "")
@@ -52,6 +58,16 @@ function getMatchPoster(m) {
     }
     const key = String((m && m.mode) || "").toUpperCase().trim();
     return MODE_POSTERS[key] || "image1.png";
+}
+
+function matchesHistoryFilter(rawStatus, filterVal) {
+    const f = String(filterVal || "ALL").toUpperCase();
+    if (f === "ALL") return true;
+    const s = String(rawStatus || "PENDING").toUpperCase();
+    if (f === "PENDING") return s === "PENDING" || s === "PROCESSING" || s === "HOLD";
+    if (f === "COMPLETED") return s === "APPROVED" || s === "PAID" || s === "COMPLETED" || s === "SUCCESS";
+    if (f === "REJECTED") return s === "REJECTED" || s === "FAILED" || s === "CANCELLED";
+    return true;
 }
 
 const state = {
@@ -315,6 +331,9 @@ function openDepositSheet() {
     if (timerText) timerText.textContent = "05:00";
     if (upiText) upiText.textContent = (state.upiConfig && state.upiConfig.upiId) || "fbnanbspt@ptyes";
 
+    if (typeof window.syncPresetHighlight === "function") {
+        window.syncPresetHighlight("deposit", "");
+    }
     if (typeof setDepStep === "function") setDepStep("amount");
     const sheet = document.getElementById("depositSheet");
     if (sheet) sheet.classList.add("open");
@@ -405,6 +424,9 @@ async function openWithdrawSheet() {
     if (cupi) cupi.value = "";
     if (amt) amt.value = "";
     if (pin) pin.value = "";
+    if (typeof window.syncPresetHighlight === "function") {
+        window.syncPresetHighlight("withdraw", "");
+    }
 
     const sheet = document.getElementById("withdrawSheet");
     if (sheet) sheet.classList.add("open");
@@ -462,11 +484,14 @@ async function submitWithdrawRequest() {
         const reqRef = db.ref("withdrawalRequests").push();
         const ign = state.playerIgn || user.displayName || "Player";
         const now = Date.now();
+        const orderNo = `WD${now}`;
 
         await reqRef.set({
             id: reqRef.key,
+            orderNo,
             uid: user.uid,
             ign,
+            method: "UPI",
             upi,
             amount,
             status: "PENDING",
@@ -476,6 +501,7 @@ async function submitWithdrawRequest() {
         const txRef = db.ref(`walletTransactions/${user.uid}`).push();
         await txRef.set({
             id: txRef.key,
+            orderNo,
             type: "WITHDRAWAL_REQUEST",
             requestId: reqRef.key,
             upi,
@@ -1246,28 +1272,56 @@ function renderDepositHistory() {
     const box = document.getElementById("depositHistoryList");
     if (!box) return;
 
-    if (!state.myDeposits.length) {
-        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No add money requests yet.</div>`;
+    const activeFilter = (window._histFilter && window._histFilter.deposit) || "ALL";
+    const list = state.myDeposits.filter(d => matchesHistoryFilter(d.status, activeFilter));
+
+    if (!list.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No ${activeFilter === "ALL" ? "" : escapeHtml(activeFilter.toLowerCase()) + " "}deposit requests found.</div>`;
         return;
     }
 
-    box.innerHTML = state.myDeposits.map(d => {
+    box.innerHTML = list.map(d => {
         const status = String(d.status || "PENDING").toUpperCase();
         const badgeClass =
-            status === "APPROVED" ? "approved" :
-            status === "REJECTED" ? "rejected" : "pending";
+            status === "APPROVED" || status === "COMPLETED" || status === "SUCCESS" ? "approved" :
+            status === "REJECTED" || status === "FAILED" ? "rejected" : "pending";
+        const orderNo = String(d.orderNo || d.id || "-");
+        const safeOrderNo = escapeHtml(orderNo);
         const timeStr = d.createdAt
             ? new Date(d.createdAt).toLocaleString("en-IN", { hour12: true })
-            : "";
+            : "-";
+        const remark = String(d.remark || d.adminNote || "").trim();
 
         return `
-            <div class="dep-history-card">
-                <div class="dep-history-top">
-                    <div class="dep-history-amt">+₹${Number(d.amount || 0)}</div>
+            <div class="tx-card-v2">
+                <div class="tx-card-head">
+                    <span class="tx-type-badge deposit">Deposit</span>
                     <span class="dep-status-badge ${badgeClass}">${escapeHtml(status)}</span>
                 </div>
-                <div class="dep-history-meta">UTR: <strong style="color:#fff;">${escapeHtml(d.utr || "-")}</strong></div>
-                ${timeStr ? `<div class="dep-history-time">${escapeHtml(timeStr)}</div>` : ""}
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Amount</span>
+                    <span class="tx-row-v gold">+₹${Number(d.amount || 0)}</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Channel</span>
+                    <span class="tx-row-v">UPI Pay</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">UTR</span>
+                    <span class="tx-row-v">${escapeHtml(d.utr || "-")}</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Order No</span>
+                    <button type="button" class="tx-copy-inline" onclick="copyOrderNo('${safeOrderNo}')">
+                        <span>${safeOrderNo}</span>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Time</span>
+                    <span class="tx-row-v">${escapeHtml(timeStr)}</span>
+                </div>
+                ${remark ? `<div class="tx-row-kv"><span class="tx-row-k">Remarks</span><span class="tx-row-v">${escapeHtml(remark)}</span></div>` : ""}
             </div>
         `;
     }).join("");
@@ -1277,28 +1331,74 @@ function renderWithdrawHistory() {
     const box = document.getElementById("withdrawHistoryList");
     if (!box) return;
 
-    if (!state.myWithdrawals.length) {
-        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No withdrawal requests yet.</div>`;
+    const activeFilter = (window._histFilter && window._histFilter.withdraw) || "ALL";
+    const list = state.myWithdrawals.filter(w => matchesHistoryFilter(w.status, activeFilter));
+
+    if (!list.length) {
+        box.innerHTML = `<div class="info-card" style="color:var(--muted); font-size:13px;">No ${activeFilter === "ALL" ? "" : escapeHtml(activeFilter.toLowerCase()) + " "}withdrawal requests found.</div>`;
         return;
     }
 
-    box.innerHTML = state.myWithdrawals.map(w => {
+    const now = Date.now();
+
+    box.innerHTML = list.map(w => {
         const status = String(w.status || "PENDING").toUpperCase();
+        const isPending = status === "PENDING" || status === "PROCESSING";
         const badgeClass =
-            status === "PAID" || status === "APPROVED" ? "approved" :
-            status === "REJECTED" ? "rejected" : "pending";
+            status === "PAID" || status === "APPROVED" || status === "COMPLETED" ? "approved" :
+            status === "REJECTED" || status === "FAILED" ? "rejected" : "pending";
+        const orderNo = String(w.orderNo || w.id || "-");
+        const safeOrderNo = escapeHtml(orderNo);
+        const safeId = escapeHtml(w.id || "");
         const timeStr = w.createdAt
             ? new Date(w.createdAt).toLocaleString("en-IN", { hour12: true })
-            : "";
+            : "-";
+        const remark = String(w.remark || w.adminNote || "").trim();
+
+        let urgeHtml = "";
+        if (isPending && w.id) {
+            const localUrge = Number(localStorage.getItem(`ra_urge_${w.id}`) || 0);
+            const lastUrge = Math.max(Number(w.urgedAt || 0), localUrge);
+            const inCooldown = lastUrge > 0 && (now - lastUrge) < URGE_COOLDOWN_MS;
+            const remMin = inCooldown ? Math.ceil((URGE_COOLDOWN_MS - (now - lastUrge)) / 60000) : 0;
+            urgeHtml = `
+                <button type="button" class="tx-urge-btn" ${inCooldown ? "disabled" : ""} onclick="urgeWithdrawalOrder('${safeId}', this)">
+                    ${inCooldown ? `Urged (${remMin}m left)` : "Urge Order"}
+                </button>
+            `;
+        }
 
         return `
-            <div class="dep-history-card">
-                <div class="dep-history-top">
-                    <div class="dep-history-amt">-₹${Number(w.amount || 0)}</div>
+            <div class="tx-card-v2">
+                <div class="tx-card-head">
+                    <span class="tx-type-badge withdraw">Withdraw</span>
                     <span class="dep-status-badge ${badgeClass}">${escapeHtml(status)}</span>
                 </div>
-                <div class="dep-history-meta">UPI: <strong style="color:#fff;">${escapeHtml(w.upi || "-")}</strong></div>
-                ${timeStr ? `<div class="dep-history-time">${escapeHtml(timeStr)}</div>` : ""}
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Amount</span>
+                    <span class="tx-row-v gold">-₹${Number(w.amount || 0)}</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Method</span>
+                    <span class="tx-row-v">UPI</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">UPI ID</span>
+                    <span class="tx-row-v">${escapeHtml(w.upi || "-")}</span>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Order No</span>
+                    <button type="button" class="tx-copy-inline" onclick="copyOrderNo('${safeOrderNo}')">
+                        <span>${safeOrderNo}</span>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="tx-row-kv">
+                    <span class="tx-row-k">Time</span>
+                    <span class="tx-row-v">${escapeHtml(timeStr)}</span>
+                </div>
+                ${remark ? `<div class="tx-row-kv"><span class="tx-row-k">Remarks</span><span class="tx-row-v">${escapeHtml(remark)}</span></div>` : ""}
+                ${urgeHtml}
             </div>
         `;
     }).join("");
@@ -1331,15 +1431,18 @@ async function submitDepositRequest() {
 
     const activeUpi = (state.upiConfig && state.upiConfig.upiId) || "fbnanbspt@ptyes";
     const reqRef = db.ref("depositRequests").push();
+    const now = Date.now();
     await reqRef.set({
         id: reqRef.key,
+        orderNo: `RC${now}`,
         uid: state.user.uid,
         name: state.user.displayName || "Player",
+        channel: "UPI_PAY",
         amount: amt,
         upiId: activeUpi,
         utr,
         status: "PENDING",
-        createdAt: Date.now()
+        createdAt: now
     });
     const amtEl = document.getElementById("depAmount");
     const utrEl = document.getElementById("depUtr");
