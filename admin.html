@@ -198,6 +198,12 @@ body {
     gap: 10px;
 }
 
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
 .field {
     margin-bottom: 12px;
 }
@@ -225,6 +231,16 @@ body {
 .field input:focus,
 .field select:focus {
     border-color: var(--neon);
+}
+
+.rating-summary-note {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(8, 4, 16, 0.78);
+    border: 1px solid rgba(192, 132, 252, 0.16);
+    font-size: 11.5px;
+    color: var(--muted);
 }
 
 .btn-pri {
@@ -575,6 +591,32 @@ body {
 
         <!-- MATCHES & CREATE FORM TAB -->
         <section id="panel-matches" class="panel active">
+            <!-- App Rating Control Card -->
+            <div class="card">
+                <div class="card-title">
+                    <canvas class="sec-ico" data-icon="list" width="40" height="40"></canvas>
+                    <span>App Rating Control (Profile Modal)</span>
+                </div>
+
+                <div class="grid-3">
+                    <div class="field">
+                        <label for="admRatingVal">Rating (1-5)</label>
+                        <input type="number" id="admRatingVal" step="0.1" min="1" max="5" value="4.3" placeholder="4.3">
+                    </div>
+                    <div class="field">
+                        <label for="admVotesText">Votes Label</label>
+                        <input type="text" id="admVotesText" value="2.1k" placeholder="2.1k">
+                    </div>
+                    <div class="field">
+                        <label for="admVotesCount">Votes Count</label>
+                        <input type="number" id="admVotesCount" min="0" value="2100" placeholder="2100">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-pri" id="saveAppRatingBtn" onclick="saveAppRatingDB()">Save Rating Stats</button>
+                <div class="rating-summary-note" id="admUserRatingSummary">User submissions: 0</div>
+            </div>
+
             <!-- UPI QR Deposit Config Card -->
             <div class="card">
                 <div class="card-title">
@@ -932,6 +974,40 @@ function syncStats() {
     if (wEl) wEl.textContent = adminState.withdrawals.filter(w => String(w.status || "PENDING").toUpperCase() === "PENDING").length;
 }
 
+async function saveAppRatingDB() {
+    const rInput = document.getElementById("admRatingVal");
+    const tInput = document.getElementById("admVotesText");
+    const cInput = document.getElementById("admVotesCount");
+
+    const rawRating = Number(rInput?.value ?? 4.3);
+    const rating = Number.isFinite(rawRating)
+        ? Math.min(5, Math.max(1, Number(rawRating.toFixed(1))))
+        : 4.3;
+    const votesCount = Math.max(0, Math.round(Number(cInput?.value ?? 2100) || 0));
+    const votesText = String(tInput?.value || "").trim() ||
+        (votesCount >= 1000 ? `${(votesCount / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(votesCount));
+
+    const btn = document.getElementById("saveAppRatingBtn");
+    if (btn) btn.disabled = true;
+
+    try {
+        await db.ref("settings/appRating").set({
+            rating,
+            votesText,
+            votesCount,
+            updatedAt: Date.now()
+        });
+        if (rInput) rInput.value = String(rating);
+        if (tInput) tInput.value = votesText;
+        if (cInput) cInput.value = String(votesCount);
+        showToast(`App rating saved (${rating}★ • ${votesText})`);
+    } catch (err) {
+        showToast("Rating save failed: " + (err.message || err));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
 async function saveUpiConfigDB() {
     const upiId = document.getElementById("upiIdInput").value.trim();
     const payeeName = document.getElementById("upiNameInput").value.trim() || "Purple Arena";
@@ -1138,7 +1214,7 @@ async function handleDepositAction(id, action) {
         const tx = await reqRef.transaction(curr => {
             if (!curr) return curr;
             if (String(curr.status || "PENDING").toUpperCase() !== "PENDING") {
-                return; // abort if already processed
+                return;
             }
             approvedItem = curr;
             return {
@@ -1321,6 +1397,30 @@ function renderWithdrawals() {
 function attachDBListeners() {
     if (adminState.listenersStarted) return;
     adminState.listenersStarted = true;
+
+    db.ref("settings/appRating").on("value", snap => {
+        const v = snap.val();
+        if (!v) return;
+        const rInput = document.getElementById("admRatingVal");
+        const tInput = document.getElementById("admVotesText");
+        const cInput = document.getElementById("admVotesCount");
+        if (rInput && document.activeElement !== rInput) rInput.value = v.rating ?? 4.3;
+        if (tInput && document.activeElement !== tInput) tInput.value = v.votesText ?? "2.1k";
+        if (cInput && document.activeElement !== cInput) cInput.value = v.votesCount ?? 2100;
+    }, () => {});
+
+    db.ref("appRatings").on("value", snap => {
+        const obj = snap.val() || {};
+        const summaryEl = document.getElementById("admUserRatingSummary");
+        if (!summaryEl) return;
+        const entries = Object.values(obj).filter(x => x && Number(x.stars) > 0);
+        if (!entries.length) {
+            summaryEl.textContent = "User submissions: 0";
+            return;
+        }
+        const avg = entries.reduce((sum, x) => sum + Number(x.stars || 0), 0) / entries.length;
+        summaryEl.textContent = `User submissions: ${entries.length} • Real avg: ${avg.toFixed(2)}★`;
+    }, () => {});
 
     db.ref("settings/upiConfig").on("value", snap => {
         const data = snap.val();
