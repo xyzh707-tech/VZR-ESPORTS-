@@ -36,6 +36,12 @@ const DEFAULT_APP_DOWNLOAD = {
     enabled: true
 };
 
+const DEFAULT_APP_RATING = {
+    rating: 4.3,
+    votesText: "2.1k",
+    votesCount: 2100
+};
+
 let _listenersStartedForUid = null;
 
 window._histFilter = window._histFilter || {
@@ -87,6 +93,8 @@ const state = {
     joinedMap: {},
     bookingsByMatch: {},
     appDownload: { ...DEFAULT_APP_DOWNLOAD },
+    appRating: { ...DEFAULT_APP_RATING },
+    userRatingStars: null,
     socialLinks: {
         instagram: "https://instagram.com",
         whatsapp: "https://whatsapp.com",
@@ -98,6 +106,39 @@ const state = {
         note: "Wallet Deposit"
     }
 };
+
+function formatVotesCompact(count) {
+    const n = Number(count || 0);
+    if (!Number.isFinite(n) || n <= 0) return "0";
+    if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+    return String(Math.round(n));
+}
+
+function normalizeRatingConfig(cfg) {
+    const src = (cfg && typeof cfg === "object") ? cfg : {};
+    const parsedRating = Number(src.rating);
+    const rating = Number.isFinite(parsedRating)
+        ? Math.min(5, Math.max(0, Number(parsedRating.toFixed(1))))
+        : DEFAULT_APP_RATING.rating;
+
+    const parsedCount = Number(src.votesCount);
+    const votesCount = Number.isFinite(parsedCount) && parsedCount >= 0
+        ? Math.round(parsedCount)
+        : DEFAULT_APP_RATING.votesCount;
+
+    const rawText = String(src.votesText || "").trim();
+    const votesText = rawText || formatVotesCompact(votesCount);
+
+    return { rating, votesText, votesCount };
+}
+
+function applyAppRatingUI() {
+    const cfg = normalizeRatingConfig(state.appRating);
+    state.appRating = cfg;
+    if (typeof window.applyAdminRatingConfig === "function") {
+        window.applyAdminRatingConfig(cfg);
+    }
+}
 
 function injectGreenDownloadStyles() {
     if (document.getElementById("raGreenDownloadStyle")) return;
@@ -772,8 +813,10 @@ function renderAllCanvases() {
 function syncWalletUI() {
     const topVal = document.getElementById("topWalletVal");
     const bigVal = document.getElementById("walletBigVal");
+    const profMeta = document.getElementById("profWalletMeta");
     if (topVal) topVal.textContent = state.wallet;
     if (bigVal) bigVal.textContent = state.wallet;
+    if (profMeta) profMeta.textContent = state.wallet;
     if (state.user && state.user.uid) {
         cacheWalletBalance(state.user.uid, state.wallet);
     }
@@ -1501,6 +1544,19 @@ function startRealtimeListeners(user) {
         }
     });
 
+    db.ref("settings/appRating").on("value", snap => {
+        const r = snap.val();
+        state.appRating = normalizeRatingConfig(r || DEFAULT_APP_RATING);
+        applyAppRatingUI();
+    });
+
+    db.ref(`appRatings/${user.uid}`).on("value", snap => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+            state.userRatingStars = Number(val.stars || 0) || null;
+        }
+    });
+
     db.ref("settings/upiConfig").on("value", snap => {
         const cfg = snap.val();
         if (cfg && cfg.upiId) {
@@ -1659,6 +1715,7 @@ function startRealtimeListeners(user) {
 })();
 
 applyAppDownloadUI();
+applyAppRatingUI();
 renderAllCanvases();
 syncAlertUI();
 syncWalletUI();
